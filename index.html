@@ -605,6 +605,54 @@
       </div>
     </section>
 
+    <!-- Seção de Rodapé: Lucro Mensal Individual e Lucro Combinado -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 bg-slate-100/80 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+            <i data-lucide="calendar-range" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold tracking-tight">Lucro Mensal Individual &amp; Combinado</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Consolidado mês a mês conforme as faixas de odds individuais de cada placar</p>
+          </div>
+        </div>
+        <span id="monthlySummaryCountBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto">
+          0 meses analisados
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900">
+              <th class="py-3 px-4">Mês / Ano</th>
+              <th class="py-3 px-3 text-right text-sky-500">Lucro 0x0</th>
+              <th class="py-3 px-3 text-right text-purple-400">Lucro 1x1</th>
+              <th class="py-3 px-3 text-right text-amber-500">Lucro 2x0</th>
+              <th class="py-3 px-3 text-center">Entradas (G / R)</th>
+              <th class="py-3 px-3 text-center">Acerto</th>
+              <th class="py-3 px-4 text-right text-emerald-500">Lucro Combinado</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums">
+            <!-- Linhas mensais renderizadas via JS -->
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-slate-300 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-850 font-mono font-bold text-xs sm:text-sm">
+              <td class="py-3.5 px-4">TOTAL GERAL</td>
+              <td id="monthFoot0x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot1x1" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot2x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFootRecord" class="py-3.5 px-3 text-center text-slate-600 dark:text-slate-300">0 (0G / 0R)</td>
+              <td id="monthFootWinrate" class="py-3.5 px-3 text-center text-slate-600 dark:text-slate-300">0,0%</td>
+              <td id="monthFootTotal" class="py-3.5 px-4 text-right text-emerald-500">R$ 0,00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
   </main>
 
   <!-- MODAL 1: Detalhes dos Jogos da Odd Selecionada -->
@@ -1024,10 +1072,6 @@
       };
 
       const colLeague   = findCol(['liga'], 1);
-      const colDate     = findCol(['datahorario', 'data'], 2);
-      const colTime     = headers.indexOf('datahorario', colDate + 1) !== -1
-        ? headers.indexOf('datahorario', colDate + 1)
-        : findCol(['hora', 'horario'], 3);
       const colHome     = findCol(['timecasa', 'casa', 'mandante'], 4);
       const colAway     = findCol(['timevisitante', 'visitante'], 5);
       const colHtHome   = findCol(['placarhtcasa', 'htcasa'], 6);
@@ -1036,6 +1080,24 @@
       const colFtAway   = findCol(['placarftvisitante', 'ftvisitante'], 9);
       const colGreenFt  = findCol(['greenft'], 15);
       const colOddFt    = findCol(['oddft'], 22);
+
+      // Na sua planilha, a coluna C (índice 2, ou colLeague + 1) é a Data (MM/DD/AAAA)
+      // e a coluna D (índice 3, ou colLeague + 2) é o Horário (HH:MM)
+      const colDate = colLeague >= 0 ? colLeague + 1 : 2;
+      const colTime = colLeague >= 0 ? colLeague + 2 : 3;
+
+      const normalizeSheetDate = (rawVal) => {
+        const s = String(rawVal || '').trim();
+        // Caso o Google Sheets gviz retorne "Date(2026,10,20)" (mês 0-indexado)
+        const gvizDate = s.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})/);
+        if (gvizDate) {
+          const y = gvizDate[1];
+          const m = String(parseInt(gvizDate[2], 10) + 1).padStart(2, '0');
+          const d = String(parseInt(gvizDate[3], 10)).padStart(2, '0');
+          return `${m}/${d}/${y}`;
+        }
+        return s;
+      };
 
       const extracted = [];
 
@@ -1060,8 +1122,13 @@
         if (isNaN(oddFt) || oddFt < 1.01) continue;
 
         const goals2T = Math.max(0, (ftH + ftA) - (htH + htA));
-        const dateStr = String(row[colDate] || '').trim();
-        const timeStr = String(row[colTime] || '').trim();
+        let dateStr = normalizeSheetDate(row[colDate]);
+        let timeStr = String(row[colTime] || '').trim();
+
+        // Segurança extra: se dateStr vier com horário e timeStr tiver a data, troca os dois
+        if (/^\d{1,2}:\d{2}/.test(dateStr) && !/^\d{1,2}:\d{2}/.test(timeStr) && timeStr) {
+          [dateStr, timeStr] = [timeStr, dateStr];
+        }
 
         extracted.push({
           id: r,
@@ -1216,7 +1283,150 @@
       renderTable('tableBody1x1', currentSummary1x1, '1x1');
       renderTable('tableBody2x0', currentSummary2x0, '2x0');
       updateTotalsAndKPIs(stake, range0x0, range1x1, range2x0);
+      renderMonthlySummary(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
       updateChart();
+    }
+
+    function extractMonthKeyAndLabel(dateStr) {
+      const clean = String(dateStr || '').trim();
+      const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+      // Formato ISO YYYY-MM-DD
+      const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        const year = isoMatch[1];
+        const month = parseInt(isoMatch[2], 10);
+        if (month >= 1 && month <= 12) {
+          return {
+            key: `${year}-${String(month).padStart(2, '0')}`,
+            label: `${monthNames[month - 1]}/${year}`
+          };
+        }
+      }
+
+      // Formatos MM/DD/YYYY (padrão da planilha Google Sheets: 11/20/2026, 12/06/2026) ou DD/MM/YYYY
+      const slashMatch = clean.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
+      if (slashMatch) {
+        const p1 = parseInt(slashMatch[1], 10);
+        const p2 = parseInt(slashMatch[2], 10);
+        let year = slashMatch[3];
+        if (year.length === 2) year = '20' + year;
+
+        // Na planilha Google Sheets o formato está em MM/DD/YYYY (ex: 11/20/2026 = Nov, 12/01/2026 = Dez)
+        // Se p1 > 12 (ex: 20/11/2026), assume DD/MM/YYYY; caso contrário, p1 é o mês (MM/DD/YYYY)
+        let month = p1 <= 12 ? p1 : p2;
+
+        if (month >= 1 && month <= 12) {
+          return {
+            key: `${year}-${String(month).padStart(2, '0')}`,
+            label: `${monthNames[month - 1]}/${year}`
+          };
+        }
+      }
+
+      return { key: '9999-99', label: clean || 'Sem Data' };
+    }
+
+    function renderMonthlySummary(filteredMatches, stake, rule, range0x0, range1x1, range2x0) {
+      const ranges = {
+        '0x0': { min: Math.round(range0x0.minOdd * 100), max: Math.round(range0x0.maxOdd * 100) },
+        '1x1': { min: Math.round(range1x1.minOdd * 100), max: Math.round(range1x1.maxOdd * 100) },
+        '2x0': { min: Math.round(range2x0.minOdd * 100), max: Math.round(range2x0.maxOdd * 100) }
+      };
+
+      const monthMap = new Map();
+
+      filteredMatches.forEach(m => {
+        const r = ranges[m.htType];
+        if (!r) return;
+        const oddCents = Math.round(m.oddFt * 100);
+        if (oddCents < r.min || oddCents > r.max) return;
+
+        const { key, label } = extractMonthKeyAndLabel(m.date);
+        if (!monthMap.has(key)) {
+          monthMap.set(key, {
+            key,
+            label,
+            profit0x0: 0,
+            profit1x1: 0,
+            profit2x0: 0,
+            greens: 0,
+            reds: 0
+          });
+        }
+
+        const bucket = monthMap.get(key);
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+
+        if (m.htType === '0x0') bucket.profit0x0 += delta;
+        else if (m.htType === '1x1') bucket.profit1x1 += delta;
+        else if (m.htType === '2x0') bucket.profit2x0 += delta;
+
+        if (green) bucket.greens++;
+        else bucket.reds++;
+      });
+
+      const sortedMonths = [...monthMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      document.getElementById('monthlySummaryCountBadge').textContent =
+        `${sortedMonths.length} ${sortedMonths.length === 1 ? 'mês analisado' : 'meses analisados'}`;
+
+      const tbody = document.getElementById('monthlyTableBody');
+      if (sortedMonths.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 px-4 text-center text-xs text-slate-400 font-sans">
+              Nenhuma entrada encontrada nas faixas de odds selecionadas para agrupar por mês.
+            </td>
+          </tr>
+        `;
+      } else {
+        const formatCell = (val) => {
+          if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
+          const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
+          return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
+        };
+
+        tbody.innerHTML = sortedMonths.map(m => {
+          const combined = m.profit0x0 + m.profit1x1 + m.profit2x0;
+          const totalGames = m.greens + m.reds;
+          const wr = totalGames > 0 ? ((m.greens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+          const combinedCls = combined > 0.001
+            ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
+            : (combined < -0.001 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-400 font-bold');
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+              <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(m.label)}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit0x0)}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit1x1)}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit2x0)}</td>
+              <td class="py-3 px-3 text-center text-slate-600 dark:text-slate-300">
+                ${totalGames} <span class="text-xs text-slate-400">(${m.greens}G / ${m.reds}R)</span>
+              </td>
+              <td class="py-3 px-3 text-center text-slate-600 dark:text-slate-300">${wr}%</td>
+              <td class="py-3 px-4 text-right ${combinedCls}">${formatCurrencyBR(combined)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Totais no rodapé da tabela mensal
+      const tot0 = sortedMonths.reduce((a, b) => a + b.profit0x0, 0);
+      const tot1 = sortedMonths.reduce((a, b) => a + b.profit1x1, 0);
+      const tot2 = sortedMonths.reduce((a, b) => a + b.profit2x0, 0);
+      const totG = sortedMonths.reduce((a, b) => a + b.greens, 0);
+      const totR = sortedMonths.reduce((a, b) => a + b.reds, 0);
+      const totGames = totG + totR;
+      const totCombined = tot0 + tot1 + tot2;
+      const totWr = totGames > 0 ? ((totG / totGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+      applyProfitColor(document.getElementById('monthFoot0x0'), tot0);
+      applyProfitColor(document.getElementById('monthFoot1x1'), tot1);
+      applyProfitColor(document.getElementById('monthFoot2x0'), tot2);
+      document.getElementById('monthFootRecord').textContent = `${totGames} (${totG}G / ${totR}R)`;
+      document.getElementById('monthFootWinrate').textContent = `${totWr}%`;
+      applyProfitColor(document.getElementById('monthFootTotal'), totCombined);
     }
 
     function renderTable(tbodyId, summaryRows, htType) {
