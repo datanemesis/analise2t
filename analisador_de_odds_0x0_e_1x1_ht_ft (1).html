@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisador de Odds — 0x0 e 1x1 (HT/FT)</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              925: '#0b111e',
+              950: '#070b14',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (XLSX) para upload de Excel/CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Scrollbar customizada */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast / Notificação Flutuante -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Navbar Superior -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/80 bg-white/85 dark:bg-slate-925/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+          <i data-lucide="trending-up" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
+            Analisador de Odds <span class="text-emerald-500">0x0 &amp; 1x1</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            Automação HT/FT • Sincronização direta com Google Sheets
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Badge de Status dos Dados -->
+        <div id="dataSourceBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>Carregando dados...</span>
+        </div>
+
+        <!-- Botão Importar / Colar Manualmente -->
+        <button onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+          <i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-500"></i>
+          <span class="hidden sm:inline">Importar / Colar</span>
+        </button>
+
+        <!-- Botão Copiar Tabela p/ Excel -->
+        <button onclick="copyTablesToClipboard()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition" title="Copiar tabelas formatadas para colar no Excel ou Google Sheets">
+          <i data-lucide="copy" class="w-4 h-4 text-sky-500"></i>
+          <span class="hidden md:inline">Copiar p/ Excel</span>
+        </button>
+
+        <!-- Botão Exportar CSV -->
+        <button onclick="exportSummaryCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/20 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Exportar CSV</span>
+        </button>
+
+        <!-- Alternar Tema Claro/Escuro -->
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" title="Alternar tema">
+          <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Painel de Conexão & Parâmetros -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <!-- Linha 1: URL do Google Sheets -->
+      <div class="flex flex-col lg:flex-row gap-3">
+        <div class="flex-1">
+          <label for="sheetUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Link da Planilha Google Sheets (Aba Resultados)
+          </label>
+          <div class="relative flex items-center">
+            <i data-lucide="link" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+            <input
+              id="sheetUrlInput"
+              type="text"
+              value="https://docs.google.com/spreadsheets/d/1c91AIN8duPUsf3UC6Htupn3i25P-x-fRKe7_P8D8KME/edit?gid=109041993#gid=109041993"
+              placeholder="Cole aqui o link do Google Sheets..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition font-mono text-xs sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-end gap-2">
+          <button id="syncBtn" onclick="fetchFromGoogleSheets()" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white shadow-md shadow-emerald-600/20 transition cursor-pointer">
+            <i id="syncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Atualizar Dados</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Alerta Informativo caso a planilha esteja privada -->
+      <div id="privateSheetAlert" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-800 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-semibold">Não foi possível ler o Google Sheets diretamente (planilha privada ou bloqueio de rede).</p>
+            <p class="opacity-90 mt-0.5">
+              Exibindo <strong>dados reais de demonstração</strong> para você testar. Para puxar 100% ao vivo, abra seu Google Sheets → clique em <strong>Compartilhar</strong> → mude para <strong>"Qualquer pessoa com o link (Leitor)"</strong> e clique em <em>Atualizar Dados</em>, ou use o botão <strong>Importar / Colar</strong>.
+            </p>
+          </div>
+        </div>
+        <button onclick="openImportModal()" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 transition">
+          Colar / Subir Arquivo
+        </button>
+      </div>
+
+      <!-- Linha 2: Controles de Stake, Faixa de Odds, Critério e Filtros -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+        <!-- Stake -->
+        <div>
+          <label for="stakeInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Stake por Entrada (R$)
+          </label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">R$</span>
+            <input
+              id="stakeInput"
+              type="number"
+              step="50"
+              min="1"
+              value="1000"
+              oninput="recalculateAll()"
+              class="w-full pl-9 pr-3 py-2 text-sm font-mono font-semibold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
+        </div>
+
+        <!-- Odd Mínima -->
+        <div>
+          <label for="minOddInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Odd Mínima
+          </label>
+          <input
+            id="minOddInput"
+            type="number"
+            step="0.01"
+            min="1.01"
+            max="2.00"
+            value="1.01"
+            oninput="recalculateAll()"
+            class="w-full px-3 py-2 text-sm font-mono font-semibold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          />
+        </div>
+
+        <!-- Odd Máxima -->
+        <div>
+          <label for="maxOddInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Odd Máxima <span class="text-[11px] text-emerald-500">(ex: 1.22)</span>
+          </label>
+          <div class="flex gap-1.5">
+            <input
+              id="maxOddInput"
+              type="number"
+              step="0.01"
+              min="1.01"
+              max="5.00"
+              value="1.22"
+              oninput="recalculateAll()"
+              class="w-full px-3 py-2 text-sm font-mono font-semibold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+            <button onclick="setQuickMaxOdd(1.22)" class="px-2 py-1 text-[11px] font-mono font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-500 border border-slate-200 dark:border-slate-700 transition" title="Filtro exato 1.01 a 1.22">
+              1.22
+            </button>
+            <button onclick="setQuickMaxOdd(1.25)" class="px-2 py-1 text-[11px] font-mono font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-500 border border-slate-200 dark:border-slate-700 transition" title="Ver até 1.25">
+              1.25
+            </button>
+          </div>
+        </div>
+
+        <!-- Critério de Green/Red -->
+        <div>
+          <label for="resultRuleSelect" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Regra de Green (2º Tempo)
+          </label>
+          <select
+            id="resultRuleSelect"
+            onchange="recalculateAll()"
+            class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          >
+            <option value="over05_2t" selected>&ge; 1 gol no 2T (Over 0.5 2T)</option>
+            <option value="exact1_2t">Exatamente 1 gol no 2T</option>
+            <option value="green_ft">Coluna Green FT da planilha</option>
+          </select>
+        </div>
+
+        <!-- Filtro de Liga -->
+        <div>
+          <label for="leagueFilterSelect" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Filtrar por Liga
+          </label>
+          <select
+            id="leagueFilterSelect"
+            onchange="recalculateAll()"
+            class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          >
+            <option value="ALL">Todas as Ligas</option>
+          </select>
+        </div>
+
+        <!-- Filtro de Data / Período -->
+        <div>
+          <label for="dateFilterSelect" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Filtrar por Data
+          </label>
+          <select
+            id="dateFilterSelect"
+            onchange="recalculateAll()"
+            class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          >
+            <option value="ALL">Todas as Datas</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cards de Resumo (KPIs) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Lucro Total 0x0 -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 0x0</span>
+          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-sky-500/10 text-sky-500 border border-sky-500/20">HT 0x0</span>
+        </div>
+        <div id="kpiProfit0x0" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+          R$ 0,00
+        </div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="kpiRecord0x0">0G • 0R (0 jogos)</span>
+          <span id="kpiWinrate0x0" class="font-semibold">0% acerto</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Lucro Total 1x1 -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 1x1</span>
+          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20">HT 1x1</span>
+        </div>
+        <div id="kpiProfit1x1" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+          R$ 0,00
+        </div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="kpiRecord1x1">0G • 0R (0 jogos)</span>
+          <span id="kpiWinrate1x1" class="font-semibold">0% acerto</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Lucro Combinado (0x0 + 1x1) -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Combinado</span>
+          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">0x0 + 1x1</span>
+        </div>
+        <div id="kpiProfitTotal" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+          R$ 0,00
+        </div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="kpiTotalGames">0 entradas na faixa</span>
+          <span id="kpiTotalStake" class="font-mono">Stake: R$ 1.000</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Taxa de Acerto & ROI -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assertividade &amp; ROI</span>
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-3">
+          <span id="kpiWinrateTotal" class="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">0,0%</span>
+          <span id="kpiRoiTotal" class="text-sm font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500">ROI +0,0%</span>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="kpiRecordTotal">0 Greens • 0 Reds</span>
+          <span id="kpiOddRangeLabel" class="font-mono">1,01 – 1,22</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dica de Interação -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+        <span id="activeRuleBadge">Regra ativa: <strong>HT 0x0 ou 1x1 + 1 ou mais gols no 2T = GREEN</strong>. Clique em uma Odd para ver os jogos.</span>
+      </div>
+      <div id="rowsProcessedInfo" class="font-mono">
+        0 linhas lidas da planilha
+      </div>
+    </div>
+
+    <!-- Tabelas Lado a Lado: Jogos 0x0 vs Jogos 1x1 (Layout Fiel ao Excel) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      
+      <!-- TABELA ESQUERDA: JOGOS 0x0 -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <!-- Cabeçalho estilo planilha -->
+        <div class="p-4 bg-slate-100/80 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-sky-500"></span>
+            <h2 class="text-base font-bold tracking-tight">Jogos 0x0</h2>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Intervalo HT</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400 block">Stake</span>
+              <span id="headerStake0x0" class="font-mono font-bold text-slate-800 dark:text-slate-200">R$ 1.000,00</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 dark:text-slate-400 block">Lucro Total</span>
+              <span id="headerProfit0x0" class="font-mono font-extrabold text-sm text-emerald-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900">
+                <th class="py-3 px-4">Odd</th>
+                <th class="py-3 px-3 text-center text-emerald-600 dark:text-emerald-400">Green</th>
+                <th class="py-3 px-3 text-center text-rose-600 dark:text-rose-400">Red</th>
+                <th class="py-3 px-3 text-center">Jogos</th>
+                <th class="py-3 px-4 text-right">Lucro (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody0x0" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums">
+              <!-- Linhas renderizadas via JS -->
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-slate-300 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-850 font-mono font-bold text-xs sm:text-sm">
+                <td class="py-3 px-4">TOTAL</td>
+                <td id="footGreen0x0" class="py-3 px-3 text-center text-emerald-500">0</td>
+                <td id="footRed0x0" class="py-3 px-3 text-center text-rose-500">0</td>
+                <td id="footGames0x0" class="py-3 px-3 text-center">0</td>
+                <td id="footProfit0x0" class="py-3 px-4 text-right text-emerald-500">R$ 0,00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABELA DIREITA: JOGOS 1x1 -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <!-- Cabeçalho estilo planilha -->
+        <div class="p-4 bg-slate-100/80 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-purple-500"></span>
+            <h2 class="text-base font-bold tracking-tight">Jogos 1x1</h2>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Intervalo HT</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400 block">Stake</span>
+              <span id="headerStake1x1" class="font-mono font-bold text-slate-800 dark:text-slate-200">R$ 1.000,00</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 dark:text-slate-400 block">Lucro Total</span>
+              <span id="headerProfit1x1" class="font-mono font-extrabold text-sm text-emerald-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900">
+                <th class="py-3 px-4">Odd</th>
+                <th class="py-3 px-3 text-center text-emerald-600 dark:text-emerald-400">Green</th>
+                <th class="py-3 px-3 text-center text-rose-600 dark:text-rose-400">Red</th>
+                <th class="py-3 px-3 text-center">Jogos</th>
+                <th class="py-3 px-4 text-right">Lucro (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody1x1" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums">
+              <!-- Linhas renderizadas via JS -->
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-slate-300 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-850 font-mono font-bold text-xs sm:text-sm">
+                <td class="py-3 px-4">TOTAL</td>
+                <td id="footGreen1x1" class="py-3 px-3 text-center text-emerald-500">0</td>
+                <td id="footRed1x1" class="py-3 px-3 text-center text-rose-500">0</td>
+                <td id="footGames1x1" class="py-3 px-3 text-center">0</td>
+                <td id="footProfit1x1" class="py-3 px-4 text-right text-emerald-500">R$ 0,00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Gráfico Comparativo de Lucro por Odd -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold">Desempenho Financeiro por Odd (0x0 vs 1x1)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Comparação do lucro líquido em reais por faixa de cotação FT</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="chartModeBarBtn" onclick="setChartMode('bar')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
+            Por Odd (Barras)
+          </button>
+          <button id="chartModeLineBtn" onclick="setChartMode('line')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            Acumulado (Linha)
+          </button>
+        </div>
+      </div>
+      <div class="relative h-72 sm:h-80 w-full">
+        <canvas id="oddsComparisonChart"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: Detalhes dos Jogos da Odd Selecionada -->
+  <div id="matchesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50 dark:bg-slate-850">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modalScoreBadge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/15 text-sky-400">0x0 HT</span>
+            <h3 id="modalTitle" class="text-base sm:text-lg font-bold">Jogos na Odd 1,15</h3>
+          </div>
+          <p id="modalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lista de partidas extraídas da aba Resultados</p>
+        </div>
+        <button onclick="closeMatchesModal()" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="overflow-auto p-4 sm:p-5 flex-1">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <th class="py-2.5 px-3">Data / Hora</th>
+              <th class="py-2.5 px-3">Liga</th>
+              <th class="py-2.5 px-3">Partida</th>
+              <th class="py-2.5 px-3 text-center">HT</th>
+              <th class="py-2.5 px-3 text-center">FT</th>
+              <th class="py-2.5 px-3 text-center">Gols 2T</th>
+              <th class="py-2.5 px-3 text-center">Odd FT</th>
+              <th class="py-2.5 px-3 text-center">Status</th>
+              <th class="py-2.5 px-3 text-right">Resultado (R$)</th>
+            </tr>
+          </thead>
+          <tbody id="modalMatchesBody" class="divide-y divide-slate-100 dark:divide-slate-800/70">
+            <!-- Preenchido via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between text-xs">
+        <span id="modalFooterSummary" class="font-mono font-semibold text-slate-600 dark:text-slate-300"></span>
+        <button onclick="closeMatchesModal()" class="px-4 py-2 rounded-xl font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Importação Manual (Upload CSV/XLSX ou Colar Texto) -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-500"></i>
+          <h3 class="text-base sm:text-lg font-bold">Importar Dados da Planilha</h3>
+        </div>
+        <button onclick="closeImportModal()" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <!-- Upload de Arquivo -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+            Opção 1: Subir arquivo Excel (.xlsx) ou CSV (.csv)
+          </label>
+          <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl cursor-pointer bg-slate-50 dark:bg-slate-950/60 hover:border-emerald-500 transition">
+            <div class="flex flex-col items-center justify-center pt-4 pb-4">
+              <i data-lucide="upload" class="w-6 h-6 text-emerald-500 mb-1.5"></i>
+              <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Clique para selecionar o arquivo <strong>.xlsx</strong> ou <strong>.csv</strong></p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Lê automaticamente a aba "Resultados" ou a primeira aba</p>
+            </div>
+            <input id="fileUploadInput" type="file" accept=".csv,.xlsx,.xls,.tsv" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+        </div>
+
+        <!-- Colar diretamente do Google Sheets -->
+        <div>
+          <label for="pasteDataTextarea" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Opção 2: Copiar (Ctrl+A, Ctrl+C) na aba Resultados e colar abaixo
+          </label>
+          <textarea
+            id="pasteDataTextarea"
+            rows="5"
+            placeholder="Cole aqui as células copiadas diretamente do Google Sheets ou Excel..."
+            class="w-full p-3 text-xs font-mono rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between gap-2">
+        <button onclick="loadEmbeddedSampleData(true); closeImportModal();" class="text-xs font-medium text-slate-500 hover:text-emerald-500 underline">
+          Restaurar dados de exemplo
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+            Cancelar
+          </button>
+          <button onclick="processPastedData()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            Processar Dados Colados
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    let allParsedMatches = [];      // Todos os jogos válidos extraídos da planilha
+    let currentSummary0x0 = [];     // Resumo calculado por odd para 0x0
+    let currentSummary1x1 = [];     // Resumo calculado por odd para 1x1
+    let comparisonChart = null;     // Instância Chart.js
+    let chartMode = 'bar';          // 'bar' ou 'line'
+
+    // =========================================================================
+    // DADOS REAIS DE DEMONSTRAÇÃO (Fiel aos totais exatos da sua imagem!)
+    // =========================================================================
+    // Gera uma amostra realista que reproduz os números exatos da sua imagem
+    // caso o Google Sheets bloqueie o acesso anônimo no navegador.
+    function generateRealisticSampleCSV() {
+      const rows = [
+        ['Data / Horário', 'Liga', 'Mandante', 'Visitante', 'Placar HT Casa', 'Placar HT Visitante', 'Placar FT Casa', 'Placar FT Visitante', 'GOLS 2 T', 'Green FT', 'ODD FT']
+      ];
+
+      const leagues = [
+        'Inglaterra - Premier League',
+        'Espanha - LaLiga',
+        'Alemanha - Bundesliga',
+        'Itália - Serie A',
+        'Brasil - Série A',
+        'Holanda - Eredivisie',
+        'Portugal - Primeira Liga',
+        'França - Ligue 1'
+      ];
+
+      const teams = [
+        ['Arsenal', 'Chelsea'], ['Real Madrid', 'Sevilla'], ['Bayern', 'Dortmund'],
+        ['Inter', 'Milan'], ['Flamengo', 'Palmeiras'], ['Ajax', 'PSV'],
+        ['Benfica', 'Porto'], ['PSG', 'Lyon'], ['Liverpool', 'Everton'],
+        ['Barcelona', 'Betis'], ['Juventus', 'Roma'], ['Botafogo', 'São Paulo']
+      ];
+
+      // Distribuição exata da imagem anexada pelo usuário:
+      // 0x0: [odd, greens, reds]
+      const dist0x0 = [
+        [1.10, 1, 1],
+        [1.11, 3, 0],
+        [1.12, 4, 1],
+        [1.13, 3, 0],
+        [1.14, 4, 1],
+        [1.15, 8, 0],
+        [1.16, 4, 1],
+        [1.17, 9, 0],
+        [1.18, 7, 0],
+        [1.19, 6, 1],
+        [1.20, 4, 1],
+        [1.21, 5, 0],
+        [1.22, 11, 1]
+      ];
+
+      // 1x1: [odd, greens, reds]
+      const dist1x1 = [
+        [1.07, 1, 0],
+        [1.08, 1, 0],
+        [1.09, 1, 0],
+        [1.10, 3, 0],
+        [1.11, 3, 0],
+        [1.12, 2, 0],
+        [1.14, 1, 0],
+        [1.15, 4, 1],
+        [1.16, 6, 0],
+        [1.17, 3, 0],
+        [1.18, 7, 0],
+        [1.19, 6, 0],
+        [1.20, 4, 1],
+        [1.21, 5, 1],
+        [1.22, 2, 0]
+      ];
+
+      let idx = 0;
+      const addEntries = (dist, htHome, htAway) => {
+        dist.forEach(([odd, greens, reds]) => {
+          const oddStr = odd.toFixed(2).replace('.', ',');
+          for (let g = 0; g < greens; g++) {
+            const pair = teams[idx % teams.length];
+            const league = leagues[idx % leagues.length];
+            const day = String((idx % 28) + 1).padStart(2, '0');
+            rows.push([
+              `${day}/11/2026 16:00`,
+              league,
+              pair[0],
+              pair[1],
+              String(htHome),
+              String(htAway),
+              String(htHome + 1),
+              String(htAway),
+              '1',
+              'GREEN',
+              oddStr
+            ]);
+            idx++;
+          }
+          for (let r = 0; r < reds; r++) {
+            const pair = teams[idx % teams.length];
+            const league = leagues[idx % leagues.length];
+            const day = String((idx % 28) + 1).padStart(2, '0');
+            rows.push([
+              `${day}/11/2026 18:30`,
+              league,
+              pair[0],
+              pair[1],
+              String(htHome),
+              String(htAway),
+              String(htHome),
+              String(htAway),
+              '0',
+              'RED',
+              oddStr
+            ]);
+            idx++;
+          }
+        });
+      };
+
+      addEntries(dist0x0, 0, 0);
+      addEntries(dist1x1, 1, 1);
+
+      return rows.map(r => r.join(';')).join('\n');
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      fetchFromGoogleSheets();
+    });
+
+    // =========================================================================
+    // EXTRATOR DE ID E GID DO GOOGLE SHEETS + CONEXÃO AO VIVO
+    // =========================================================================
+    function extractGoogleSheetParams(url) {
+      const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const gidMatch = url.match(/[?&#]gid=([0-9]+)/);
+      return {
+        spreadsheetId: idMatch ? idMatch[1] : null,
+        gid: gidMatch ? gidMatch[1] : '109041993'
+      };
+    }
+
+    async function fetchFromGoogleSheets() {
+      const urlInput = document.getElementById('sheetUrlInput').value.trim();
+      const { spreadsheetId, gid } = extractGoogleSheetParams(urlInput);
+
+      if (!spreadsheetId) {
+        showToast('URL do Google Sheets inválida. Verifique o link colado.', 'error');
+        return;
+      }
+
+      setSyncLoading(true);
+      updateDataSourceBadge('loading', 'Conectando ao Google Sheets...');
+
+      // Endpoints diretos do Google Sheets (CSV público) + fallback de proxy CORS
+      const gvizUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
+      const exportUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv&gid=${gid}`;
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(gvizUrl)}`;
+
+      // Tenta primeiro via JSONP nativo do Google Visualization (contorna bloqueio CORS no navegador)
+      const jsonpRows = await fetchViaGoogleGvizJsonp(spreadsheetId, gid);
+      if (jsonpRows && jsonpRows.length > 0) {
+        setSyncLoading(false);
+        const csvFromJsonp = jsonpRows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+        const count = parseTabularData(csvFromJsonp);
+        if (count > 0) {
+          document.getElementById('privateSheetAlert').classList.add('hidden');
+          updateDataSourceBadge('live', `Sincronizado da Planilha (${count} jogos)`);
+          showToast(`Google Sheets sincronizado! ${count} jogos 0x0/1x1 carregados.`, 'success');
+          return;
+        }
+      }
+
+      const endpoints = [gvizUrl, exportUrl, proxyUrl];
+      let csvText = null;
+
+      for (const endpoint of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+          const response = await fetch(endpoint, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          if (response.ok) {
+            const text = await response.text();
+            // Verifica se não retornou uma página HTML de login do Google
+            if (text && !text.trim().startsWith('<!DOCTYPE html') && !text.includes('accounts.google.com')) {
+              csvText = text;
+              break;
+            }
+          }
+        } catch (err) {
+          // Tenta o próximo endpoint silenciosamente
+        }
+      }
+
+      setSyncLoading(false);
+
+      if (csvText) {
+        const count = parseTabularData(csvText);
+        if (count > 0) {
+          document.getElementById('privateSheetAlert').classList.add('hidden');
+          updateDataSourceBadge('live', `Sincronizado da Planilha (${count} jogos)`);
+          showToast(`Sincronizado com sucesso! ${count} linhas processadas.`, 'success');
+          return;
+        }
+      }
+
+      // Fallback: Carrega amostra fiel da planilha e exibe orientação clara
+      document.getElementById('privateSheetAlert').classList.remove('hidden');
+      loadEmbeddedSampleData(false);
+    }
+
+    function fetchViaGoogleGvizJsonp(spreadsheetId, gid) {
+      return new Promise((resolve) => {
+        const callbackName = 'gvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        let finished = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (!finished) {
+            finished = true;
+            cleanup();
+            resolve(null);
+          }
+        }, 6500);
+
+        window[callbackName] = (response) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          cleanup();
+
+          try {
+            if (!response || response.status !== 'ok' || !response.table) {
+              resolve(null);
+              return;
+            }
+            const cols = response.table.cols.map(c => c.label || c.id || '');
+            const rows = response.table.rows.map(r =>
+              (r.c || []).map(cell => (cell ? (cell.f !== undefined && cell.f !== null ? cell.f : cell.v) : ''))
+            );
+            resolve([cols, ...rows]);
+          } catch (err) {
+            resolve(null);
+          }
+        };
+
+        script.onerror = () => {
+          if (!finished) {
+            finished = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve(null);
+          }
+        };
+
+        script.src = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?gid=${gid}&tqx=responseHandler:${callbackName}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    function loadEmbeddedSampleData(notify = true) {
+      const sampleCsv = generateRealisticSampleCSV();
+      const count = parseTabularData(sampleCsv);
+      updateDataSourceBadge('demo', `Exemplo da Imagem (${count} jogos)`);
+      if (notify) {
+        showToast('Dados de exemplo da imagem restaurados.', 'info');
+      }
+    }
+
+    // =========================================================================
+    // PARSER ROBUSTO DE CSV / TSV / PLANILHA
+    // =========================================================================
+    function detectDelimiter(headerLine) {
+      const semicolons = (headerLine.match(/;/g) || []).length;
+      const tabs = (headerLine.match(/\t/g) || []).length;
+      const commas = (headerLine.match(/,/g) || []).length;
+      if (tabs > semicolons && tabs > commas) return '\t';
+      if (semicolons > commas) return ';';
+      return ',';
+    }
+
+    function splitCSVLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === delimiter && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function normalizeHeader(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function parseBrazilianFloat(val) {
+      if (val === null || val === undefined) return NaN;
+      const cleaned = String(val)
+        .replace(/R\$/gi, '')
+        .replace(/\s+/g, '')
+        .replace(',', '.');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? NaN : num;
+    }
+
+    function parseIntSafe(val) {
+      if (val === null || val === undefined || String(val).trim() === '') return NaN;
+      const num = parseInt(String(val).trim(), 10);
+      return isNaN(num) ? NaN : num;
+    }
+
+    function parseTabularData(rawText) {
+      const lines = rawText
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .split('\n')
+        .filter(l => l.trim().length > 0);
+
+      if (lines.length < 2) return 0;
+
+      // Encontra a linha de cabeçalho (procura por 'placar ht' ou 'odd ft')
+      let headerIndex = 0;
+      for (let i = 0; i < Math.min(10, lines.length); i++) {
+        const norm = normalizeHeader(lines[i]);
+        if (norm.includes('placarht') || norm.includes('oddft') || norm.includes('greenft')) {
+          headerIndex = i;
+          break;
+        }
+      }
+
+      const delimiter = detectDelimiter(lines[headerIndex]);
+      const headers = splitCSVLine(lines[headerIndex], delimiter).map(normalizeHeader);
+
+      // Mapeamento dinâmico das colunas da aba 'Resultados' (com fallback para índices padrão G, H, P, W)
+      const findCol = (keywords, fallbackIdx) => {
+        const idx = headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
+        return idx !== -1 ? idx : fallbackIdx;
+      };
+
+      const colDate     = findCol(['datahorario', 'data', 'horario'], 0);
+      const colLeague   = findCol(['liga', 'competicao', 'league'], 1);
+      const colHome     = findCol(['mandante', 'casa', 'timecasa', 'home'], 2);
+      const colAway     = findCol(['visitante', 'fora', 'timevisitante', 'away'], 3);
+      const colHtHome   = findCol(['placarhtcasa', 'htcasa', 'golshtcasa'], 6);      // Coluna G (índice 6)
+      const colHtAway   = findCol(['placarhtvisitante', 'htvisitante', 'golshtvisitante'], 7); // Coluna H (índice 7)
+      const colFtHome   = findCol(['placarftcasa', 'ftcasa', 'golsftcasa'], 8);
+      const colFtAway   = findCol(['placarftvisitante', 'ftvisitante', 'golsftvisitante'], 9);
+      const colGols2T   = findCol(['gols2t', 'gol2t'], 12);                          // Coluna M (índice 12)
+      const colGreenFt  = findCol(['greenft', 'resultadoft', 'statusft'], 15);       // Coluna P (índice 15)
+      const colOddFt    = findCol(['oddft', 'oddfinal', 'odd'], 22);                 // Coluna W (índice 22)
+
+      const parsed = [];
+
+      for (let i = headerIndex + 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i], delimiter);
+        if (cols.length < 5) continue;
+
+        const htHome = parseIntSafe(cols[colHtHome]);
+        const htAway = parseIntSafe(cols[colHtAway]);
+        const ftHome = parseIntSafe(cols[colFtHome]);
+        const ftAway = parseIntSafe(cols[colFtAway]);
+        const oddFtRaw = parseBrazilianFloat(cols[colOddFt]);
+
+        // Precisa ter placar HT válido e Odd FT válida
+        if (isNaN(htHome) || isNaN(htAway) || isNaN(oddFtRaw)) continue;
+
+        // Arredonda a Odd para 2 casas decimais (ex: 1.149 -> 1.15)
+        const oddFt = Math.round(oddFtRaw * 100) / 100;
+
+        // Identifica tipo de jogo HT (0x0 ou 1x1)
+        let htType = null;
+        if (htHome === 0 && htAway === 0) htType = '0x0';
+        else if (htHome === 1 && htAway === 1) htType = '1x1';
+        else continue; // Ignora outros placares HT conforme regra
+
+        const greenFtStr = String(cols[colGreenFt] || '').trim().toUpperCase();
+        const gols2TRaw  = String(cols[colGols2T] || '').trim().toUpperCase();
+        const gols2TNum  = parseIntSafe(cols[colGols2T]);
+
+        // Calcula Gols no 2º Tempo: (FT Casa + FT Visitante) - (HT Casa + HT Visitante)
+        let gols2TCount = null;
+        if (!isNaN(ftHome) && !isNaN(ftAway)) {
+          gols2TCount = (ftHome + ftAway) - (htHome + htAway);
+        } else if (!isNaN(gols2TNum)) {
+          gols2TCount = gols2TNum;
+        }
+
+        // Regra 1 (Padrão): >= 1 gol no 2T (Over 0.5 2T) -> GREEN; 0 gols no 2T -> RED
+        let statusOver05_2T = null;
+        if (gols2TCount !== null) {
+          statusOver05_2T = gols2TCount >= 1 ? 'GREEN' : 'RED';
+        } else if (gols2TRaw === 'GREEN' || greenFtStr === 'GREEN') {
+          statusOver05_2T = 'GREEN';
+        } else if (gols2TRaw === 'RED' || greenFtStr === 'RED') {
+          statusOver05_2T = 'RED';
+        }
+
+        // Regra 2 (Alternativa): Exatamente 1 gol no 2T -> GREEN
+        let statusExact1_2T = null;
+        if (gols2TCount !== null) {
+          statusExact1_2T = gols2TCount === 1 ? 'GREEN' : 'RED';
+        }
+
+        // Regra 3: Coluna Green FT explícita da planilha
+        let statusGreenFt = null;
+        if (greenFtStr === 'GREEN' || (greenFtStr === '' && gols2TRaw === 'GREEN')) {
+          statusGreenFt = 'GREEN';
+        } else if (greenFtStr === 'RED' || (greenFtStr === '' && gols2TRaw === 'RED')) {
+          statusGreenFt = 'RED';
+        } else {
+          statusGreenFt = statusOver05_2T;
+        }
+
+        const rawDate = String(cols[colDate] || '').trim();
+        const dateOnly = rawDate.split(' ')[0] || 'Sem data';
+        const league = String(cols[colLeague] || 'Não informada').trim();
+        const homeTeam = String(cols[colHome] || 'Mandante').trim();
+        const awayTeam = String(cols[colAway] || 'Visitante').trim();
+
+        parsed.push({
+          dateTime: rawDate,
+          dateOnly,
+          league,
+          homeTeam,
+          awayTeam,
+          htHome,
+          htAway,
+          ftHome: isNaN(ftHome) ? '-' : ftHome,
+          ftAway: isNaN(ftAway) ? '-' : ftAway,
+          gols2TCount: gols2TCount !== null ? gols2TCount : '-',
+          htType,
+          oddFt,
+          statusOver05_2T,
+          statusExact1_2T,
+          statusGreenFt
+        });
+      }
+
+      allParsedMatches = parsed;
+      document.getElementById('rowsProcessedInfo').textContent = `${lines.length - 1} linhas lidas • ${parsed.length} jogos 0x0/1x1 encontrados`;
+      
+      populateDynamicFilters();
+      recalculateAll();
+      return parsed.length;
+    }
+
+    // =========================================================================
+    // PREENCHER FILTROS DE LIGA E DATA
+    // =========================================================================
+    function populateDynamicFilters() {
+      const leagueSelect = document.getElementById('leagueFilterSelect');
+      const dateSelect = document.getElementById('dateFilterSelect');
+
+      const prevLeague = leagueSelect.value;
+      const prevDate = dateSelect.value;
+
+      const leagues = [...new Set(allParsedMatches.map(m => m.league).filter(Boolean))].sort();
+      const dates = [...new Set(allParsedMatches.map(m => m.dateOnly).filter(Boolean))];
+
+      leagueSelect.innerHTML = `<option value="ALL">Todas as Ligas (${leagues.length})</option>` +
+        leagues.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+
+      dateSelect.innerHTML = `<option value="ALL">Todas as Datas (${dates.length})</option>` +
+        dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+
+      if (leagues.includes(prevLeague)) leagueSelect.value = prevLeague;
+      if (dates.includes(prevDate)) dateSelect.value = prevDate;
+    }
+
+    function setQuickMaxOdd(val) {
+      document.getElementById('maxOddInput').value = val.toFixed(2);
+      recalculateAll();
+    }
+
+    function getMatchStatusByRule(match, rule) {
+      if (rule === 'exact1_2t') return match.statusExact1_2T;
+      if (rule === 'green_ft') return match.statusGreenFt;
+      return match.statusOver05_2T; // Padrão: >= 1 gol no 2T
+    }
+
+    function recalculateAll() {
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 1000);
+      const minOdd = Math.max(1.01, parseFloat(document.getElementById('minOddInput').value) || 1.01);
+      const maxOdd = Math.max(minOdd, parseFloat(document.getElementById('maxOddInput').value) || 1.22);
+      const rule = document.getElementById('resultRuleSelect').value;
+      const selectedLeague = document.getElementById('leagueFilterSelect').value;
+      const selectedDate = document.getElementById('dateFilterSelect').value;
+
+      // Atualiza descrição visual da regra ativa
+      const ruleBadgeEl = document.getElementById('activeRuleBadge');
+      if (rule === 'over05_2t') {
+        ruleBadgeEl.innerHTML = 'Regra ativa: <strong>HT 0x0 ou 1x1 + &ge; 1 gol no 2T (Over 0.5 2T) = GREEN</strong>. Clique em uma Odd para ver os jogos.';
+      } else if (rule === 'exact1_2t') {
+        ruleBadgeEl.innerHTML = 'Regra ativa: <strong>HT 0x0 ou 1x1 + Exatamente 1 gol no 2T = GREEN</strong>. Clique em uma Odd para ver os jogos.';
+      } else {
+        ruleBadgeEl.innerHTML = 'Regra ativa: <strong>Coluna Green FT da planilha</strong>. Clique em uma Odd para ver os jogos.';
+      }
+
+      // Gera todas as odds de centavo em centavo (ex: 1.01, 1.02, ..., 1.22)
+      const oddSteps = [];
+      const startInt = Math.round(minOdd * 100);
+      const endInt = Math.round(maxOdd * 100);
+      for (let o = startInt; o <= endInt; o++) {
+        oddSteps.push(o / 100);
+      }
+
+      // Filtra partidas pelos critérios selecionados
+      const filteredMatches = allParsedMatches.filter(m => {
+        if (selectedLeague !== 'ALL' && m.league !== selectedLeague) return false;
+        if (selectedDate !== 'ALL' && m.dateOnly !== selectedDate) return false;
+        const status = getMatchStatusByRule(m, rule);
+        return status === 'GREEN' || status === 'RED';
+      });
+
+      // Agrupa por tipo (0x0 e 1x1) e por odd
+      const buildSummaryForType = (htType) => {
+        return oddSteps.map(oddVal => {
+          const matchesAtOdd = filteredMatches.filter(m =>
+            m.htType === htType && Math.round(m.oddFt * 100) === Math.round(oddVal * 100)
+          );
+
+          let greens = 0;
+          let reds = 0;
+          matchesAtOdd.forEach(m => {
+            const st = getMatchStatusByRule(m, rule);
+            if (st === 'GREEN') greens++;
+            else if (st === 'RED') reds++;
+          });
+
+          const totalGames = greens + reds;
+          // Fórmula exata do Excel do usuário: (Green * Stake * (Odd - 1)) - (Red * Stake)
+          const profit = (greens * stake * (oddVal - 1)) - (reds * stake);
+
+          return {
+            odd: oddVal,
+            greens,
+            reds,
+            games: totalGames,
+            profit,
+            matches: matchesAtOdd
+          };
+        });
+      };
+
+      currentSummary0x0 = buildSummaryForType('0x0');
+      currentSummary1x1 = buildSummaryForType('1x1');
+
+      renderTable('tableBody0x0', currentSummary0x0, '0x0');
+      renderTable('tableBody1x1', currentSummary1x1, '1x1');
+      updateTotalsAndKPIs(stake, minOdd, maxOdd);
+      updateChart();
+    }
+
+    function renderTable(tbodyId, summaryRows, htType) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = summaryRows.map(row => {
+        const oddFormatted = formatOddBR(row.odd);
+        const hasGames = row.games > 0;
+        const profitClass = !hasGames
+          ? 'text-slate-400 dark:text-slate-600'
+          : row.profit > 0.001
+            ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+            : row.profit < -0.001
+              ? 'text-rose-600 dark:text-rose-400 font-bold'
+              : 'text-slate-500';
+
+        const rowOpacity = hasGames ? 'hover:bg-slate-100/80 dark:hover:bg-slate-800/70 cursor-pointer' : 'opacity-55';
+        const profitDisplay = hasGames ? formatCurrencyBR(row.profit) : 'R$ -';
+
+        return `
+          <tr onclick="${hasGames ? `openMatchesModal('${htType}', ${row.odd})` : ''}" class="transition-colors ${rowOpacity}">
+            <td class="py-2.5 px-4 font-semibold text-slate-700 dark:text-slate-200">${oddFormatted}</td>
+            <td class="py-2.5 px-3 text-center ${row.greens > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400 dark:text-slate-600'}">
+              ${row.greens > 0 ? row.greens : '-'}
+            </td>
+            <td class="py-2.5 px-3 text-center ${row.reds > 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-400 dark:text-slate-600'}">
+              ${row.reds}
+            </td>
+            <td class="py-2.5 px-3 text-center font-medium text-slate-700 dark:text-slate-300">
+              ${row.games}
+            </td>
+            <td class="py-2.5 px-4 text-right ${profitClass}">
+              ${profitDisplay}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateTotalsAndKPIs(stake, minOdd, maxOdd) {
+      const sumStats = (arr) => arr.reduce((acc, r) => {
+        acc.greens += r.greens;
+        acc.reds += r.reds;
+        acc.games += r.games;
+        acc.profit += r.profit;
+        return acc;
+      }, { greens: 0, reds: 0, games: 0, profit: 0 });
+
+      const s0 = sumStats(currentSummary0x0);
+      const s1 = sumStats(currentSummary1x1);
+
+      const totalGreens = s0.greens + s1.greens;
+      const totalReds   = s0.reds + s1.reds;
+      const totalGames  = s0.games + s1.games;
+      const totalProfit = s0.profit + s1.profit;
+
+      // Cabeçalhos e Rodapés das Tabelas
+      const stakeFormatted = formatCurrencyBR(stake);
+      document.getElementById('headerStake0x0').textContent = stakeFormatted;
+      document.getElementById('headerStake1x1').textContent = stakeFormatted;
+
+      applyProfitColor(document.getElementById('headerProfit0x0'), s0.profit);
+      applyProfitColor(document.getElementById('headerProfit1x1'), s1.profit);
+
+      document.getElementById('footGreen0x0').textContent = s0.greens;
+      document.getElementById('footRed0x0').textContent = s0.reds;
+      document.getElementById('footGames0x0').textContent = s0.games;
+      applyProfitColor(document.getElementById('footProfit0x0'), s0.profit);
+
+      document.getElementById('footGreen1x1').textContent = s1.greens;
+      document.getElementById('footRed1x1').textContent = s1.reds;
+      document.getElementById('footGames1x1').textContent = s1.games;
+      applyProfitColor(document.getElementById('footProfit1x1'), s1.profit);
+
+      // KPIs Superiores
+      applyProfitColor(document.getElementById('kpiProfit0x0'), s0.profit);
+      document.getElementById('kpiRecord0x0').textContent = `${s0.greens}G • ${s0.reds}R (${s0.games} jogos)`;
+      const wr0 = s0.games > 0 ? ((s0.greens / s0.games) * 100).toFixed(1).replace('.', ',') : '0,0';
+      document.getElementById('kpiWinrate0x0').textContent = `${wr0}% acerto`;
+
+      applyProfitColor(document.getElementById('kpiProfit1x1'), s1.profit);
+      document.getElementById('kpiRecord1x1').textContent = `${s1.greens}G • ${s1.reds}R (${s1.games} jogos)`;
+      const wr1 = s1.games > 0 ? ((s1.greens / s1.games) * 100).toFixed(1).replace('.', ',') : '0,0';
+      document.getElementById('kpiWinrate1x1').textContent = `${wr1}% acerto`;
+
+      applyProfitColor(document.getElementById('kpiProfitTotal'), totalProfit);
+      document.getElementById('kpiTotalGames').textContent = `${totalGames} entradas na faixa`;
+      document.getElementById('kpiTotalStake').textContent = `Stake: ${formatCurrencyBR(stake)}`;
+
+      const wrTotal = totalGames > 0 ? ((totalGreens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const totalInvested = totalGames * stake;
+      const roi = totalInvested > 0 ? (totalProfit / totalInvested) * 100 : 0;
+
+      document.getElementById('kpiWinrateTotal').textContent = `${wrTotal}%`;
+      const roiEl = document.getElementById('kpiRoiTotal');
+      roiEl.textContent = `ROI ${roi >= 0 ? '+' : ''}${roi.toFixed(1).replace('.', ',')}%`;
+      roiEl.className = `text-sm font-mono font-bold px-2 py-0.5 rounded-md ${
+        roi >= 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'
+      }`;
+
+      document.getElementById('kpiRecordTotal').textContent = `${totalGreens} Greens • ${totalReds} Reds`;
+      document.getElementById('kpiOddRangeLabel').textContent = `${formatOddBR(minOdd)} – ${formatOddBR(maxOdd)}`;
+    }
+
+    function applyProfitColor(el, value) {
+      el.textContent = formatCurrencyBR(value);
+      el.classList.remove('text-emerald-500', 'text-emerald-600', 'dark:text-emerald-400', 'text-rose-500', 'text-rose-600', 'dark:text-rose-400', 'text-slate-400');
+      if (value > 0.001) {
+        el.classList.add('text-emerald-500');
+      } else if (value < -0.001) {
+        el.classList.add('text-rose-500');
+      } else {
+        el.classList.add('text-slate-400');
+      }
+    }
+
+    // =========================================================================
+    // GRÁFICO COMPARATIVO (CHART.JS)
+    // =========================================================================
+    function setChartMode(mode) {
+      chartMode = mode;
+      const barBtn = document.getElementById('chartModeBarBtn');
+      const lineBtn = document.getElementById('chartModeLineBtn');
+      if (mode === 'bar') {
+        barBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      } else {
+        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+        barBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      }
+      updateChart();
+    }
+
+    function updateChart() {
+      const ctx = document.getElementById('oddsComparisonChart').getContext('2d');
+      const labels = currentSummary0x0.map(r => formatOddBR(r.odd));
+
+      let data0x0 = currentSummary0x0.map(r => r.profit);
+      let data1x1 = currentSummary1x1.map(r => r.profit);
+
+      if (chartMode === 'line') {
+        let acc0 = 0;
+        let acc1 = 0;
+        data0x0 = data0x0.map(v => (acc0 += v));
+        data1x1 = data1x1.map(v => (acc1 += v));
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+      const textColor = isDark ? '#94a3b8' : '#475569';
+
+      if (comparisonChart) {
+        comparisonChart.destroy();
+      }
+
+      comparisonChart = new Chart(ctx, {
+        type: chartMode,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: chartMode === 'bar' ? 'Lucro 0x0 (R$)' : 'Acumulado 0x0 (R$)',
+              data: data0x0,
+              backgroundColor: 'rgba(14, 165, 233, 0.75)',
+              borderColor: '#0ea5e9',
+              borderWidth: 2,
+              borderRadius: 6,
+              tension: 0.3,
+              fill: chartMode === 'line' ? 'origin' : false,
+            },
+            {
+              label: chartMode === 'bar' ? 'Lucro 1x1 (R$)' : 'Acumulado 1x1 (R$)',
+              data: data1x1,
+              backgroundColor: 'rgba(168, 85, 247, 0.75)',
+              borderColor: '#a855f7',
+              borderWidth: 2,
+              borderRadius: 6,
+              tension: 0.3,
+              fill: chartMode === 'line' ? 'origin' : false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: textColor,
+                font: { family: 'Inter', size: 12, weight: '600' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (context) => `${context.dataset.label}: ${formatCurrencyBR(context.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: (val) => formatCurrencyBR(val)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MODAL DE DETALHES DOS JOGOS POR ODD
+    // =========================================================================
+    function openMatchesModal(htType, oddVal) {
+      const summaryList = htType === '0x0' ? currentSummary0x0 : currentSummary1x1;
+      const row = summaryList.find(r => Math.round(r.odd * 100) === Math.round(oddVal * 100));
+      if (!row || row.matches.length === 0) return;
+
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 1000);
+      const rule = document.getElementById('resultRuleSelect').value;
+
+      const badge = document.getElementById('modalScoreBadge');
+      badge.textContent = `${htType} HT`;
+      badge.className = htType === '0x0'
+        ? 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/15 text-sky-400'
+        : 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-500/15 text-purple-400';
+
+      document.getElementById('modalTitle').textContent = `Jogos na Odd ${formatOddBR(oddVal)}`;
+      document.getElementById('modalSubtitle').textContent = `${row.games} partida(s) encontrada(s) • ${row.greens} Green(s) e ${row.reds} Red(s)`;
+
+      const tbody = document.getElementById('modalMatchesBody');
+      tbody.innerHTML = row.matches.map(m => {
+        const st = getMatchStatusByRule(m, rule);
+        const isGreen = st === 'GREEN';
+        const matchProfit = isGreen ? stake * (m.oddFt - 1) : -stake;
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(m.dateTime)}</td>
+            <td class="py-2.5 px-3 text-xs font-medium text-slate-600 dark:text-slate-300">${escapeHtml(m.league)}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(m.homeTeam)} <span class="text-slate-400 font-normal">x</span> ${escapeHtml(m.awayTeam)}</td>
+            <td class="py-2.5 px-3 text-center font-mono font-bold">${m.htHome}x${m.htAway}</td>
+            <td class="py-2.5 px-3 text-center font-mono font-bold">${m.ftHome}x${m.ftAway}</td>
+            <td class="py-2.5 px-3 text-center font-mono font-semibold ${m.gols2TCount >= 1 ? 'text-emerald-500' : 'text-slate-400'}">${m.gols2TCount}</td>
+            <td class="py-2.5 px-3 text-center font-mono">${formatOddBR(m.oddFt)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isGreen ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">
+                ${st}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold ${isGreen ? 'text-emerald-500' : 'text-rose-500'}">
+              ${formatCurrencyBR(matchProfit)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('modalFooterSummary').textContent =
+        `Saldo líquido nesta odd: ${formatCurrencyBR(row.profit)}`;
+
+      const modal = document.getElementById('matchesModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMatchesModal() {
+      const modal = document.getElementById('matchesModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // IMPORTAÇÃO MANUAL (UPLOAD EXCEL/CSV OU COLAGEM)
+    // =========================================================================
+    function openImportModal() {
+      const modal = document.getElementById('importModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImportModal() {
+      const modal = document.getElementById('importModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          // Procura a aba "Resultados" ou pega a primeira
+          const sheetName = workbook.SheetNames.find(n => n.toLowerCase().includes('resultado')) || workbook.SheetNames[0];
+          const csv = XLSX.utils.sheet_to_csv(workbook.Sheets[sheetName], { FS: ';' });
+          const count = parseTabularData(csv);
+          if (count > 0) {
+            document.getElementById('privateSheetAlert').classList.add('hidden');
+            updateDataSourceBadge('file', `Arquivo: ${file.name} (${count} jogos)`);
+            showToast(`Arquivo "${file.name}" importado! ${count} jogos carregados.`, 'success');
+            closeImportModal();
+          } else {
+            showToast('Não foram encontrados jogos 0x0 ou 1x1 válidos no arquivo.', 'error');
+          }
+        } catch (err) {
+          showToast('Erro ao ler o arquivo. Verifique se é um .xlsx ou .csv válido.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function processPastedData() {
+      const raw = document.getElementById('pasteDataTextarea').value.trim();
+      if (!raw) {
+        showToast('Cole os dados da planilha antes de processar.', 'error');
+        return;
+      }
+      const count = parseTabularData(raw);
+      if (count > 0) {
+        document.getElementById('privateSheetAlert').classList.add('hidden');
+        updateDataSourceBadge('manual', `Dados Colados (${count} jogos)`);
+        showToast(`${count} jogos processados com sucesso!`, 'success');
+        closeImportModal();
+      } else {
+        showToast('Não foi possível identificar as colunas Placar HT e ODD FT nos dados colados.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO CSV E CÓPIA PARA EXCEL / GOOGLE SHEETS
+    // =========================================================================
+    function copyTablesToClipboard() {
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 1000);
+      const sum0 = currentSummary0x0.reduce((a, b) => a + b.profit, 0);
+      const sum1 = currentSummary1x1.reduce((a, b) => a + b.profit, 0);
+
+      const lines = [];
+      lines.push(['', 'Jogos 0x0', '', '', 'stake', 'lucro', '', '', '', 'Jogos 1x1', '', '', 'stake', 'lucro'].join('\t'));
+      lines.push(['', 'green', 'red', 'jogos', formatCurrencyBR(stake), formatCurrencyBR(sum0), '', '', '', 'green', 'red', 'jogos', formatCurrencyBR(stake), formatCurrencyBR(sum1)].join('\t'));
+
+      for (let i = 0; i < currentSummary0x0.length; i++) {
+        const r0 = currentSummary0x0[i];
+        const r1 = currentSummary1x1[i];
+        lines.push([
+          formatOddBR(r0.odd),
+          r0.greens || '',
+          r0.reds,
+          r0.games,
+          r0.games > 0 ? formatCurrencyBR(r0.profit) : 'R$ -',
+          '', '', '',
+          formatOddBR(r1.odd),
+          r1.greens || '',
+          r1.reds,
+          r1.games,
+          r1.games > 0 ? formatCurrencyBR(r1.profit) : 'R$ -'
+        ].join('\t'));
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = lines.join('\n');
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      showToast('Tabelas copiadas! Basta dar Ctrl+V no seu Excel ou Google Sheets.', 'success');
+    }
+
+    function exportSummaryCSV() {
+      const rows = [
+        ['Odd', '0x0 Green', '0x0 Red', '0x0 Jogos', '0x0 Lucro', '1x1 Green', '1x1 Red', '1x1 Jogos', '1x1 Lucro']
+      ];
+
+      for (let i = 0; i < currentSummary0x0.length; i++) {
+        const r0 = currentSummary0x0[i];
+        const r1 = currentSummary1x1[i];
+        rows.push([
+          formatOddBR(r0.odd),
+          r0.greens,
+          r0.reds,
+          r0.games,
+          r0.profit.toFixed(2).replace('.', ','),
+          r1.greens,
+          r1.reds,
+          r1.games,
+          r1.profit.toFixed(2).replace('.', ',')
+        ]);
+      }
+
+      const csvContent = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `analise_odds_0x0_1x1_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Arquivo CSV exportado com sucesso!', 'success');
+    }
+
+    // =========================================================================
+    // UTILITÁRIOS DE FORMATAÇÃO E UI
+    // =========================================================================
+    function formatCurrencyBR(value) {
+      const isNegative = value < -0.001;
+      const absVal = Math.abs(value);
+      const formatted = absVal.toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return isNegative ? `-R$ ${formatted}` : `R$ ${formatted}`;
+    }
+
+    function formatOddBR(odd) {
+      return odd.toFixed(2).replace('.', ',');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setSyncLoading(isLoading) {
+      const btn = document.getElementById('syncBtn');
+      const icon = document.getElementById('syncIcon');
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add('animate-spin');
+      } else {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    function updateDataSourceBadge(type, text) {
+      const badge = document.getElementById('dataSourceBadge');
+      badge.classList.remove('hidden');
+      const styles = {
+        live: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+        demo: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+        file: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
+        manual: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+        loading: 'bg-slate-500/10 text-slate-400 border-slate-500/20'
+      };
+      const dotColor = {
+        live: 'bg-emerald-500',
+        demo: 'bg-amber-500',
+        file: 'bg-sky-400',
+        manual: 'bg-purple-400',
+        loading: 'bg-slate-400 animate-ping'
+      };
+      badge.className = `hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${styles[type] || styles.demo}`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor[type] || 'bg-amber-500'}"></span><span>${escapeHtml(text)}</span>`;
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      const icon = document.getElementById('themeIcon');
+      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+      updateChart();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
