@@ -267,78 +267,132 @@
     <!-- Cards de Resumo (KPIs) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <!-- KPI 1: Lucro Total 0x0 -->
-      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 0x0</span>
-          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-sky-500/10 text-sky-500 border border-sky-500/20">HT 0x0</span>
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 0x0</span>
+            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-sky-500/10 text-sky-500 border border-sky-500/20">HT 0x0</span>
+          </div>
+          <div id="kpiProfit0x0" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+            R$ 0,00
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpiRecord0x0">0G • 0R (0 jogos)</span>
+            <span id="kpiWinrate0x0" class="font-semibold">0% acerto</span>
+          </div>
         </div>
-        <div id="kpiProfit0x0" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
-          R$ 0,00
-        </div>
-        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span id="kpiRecord0x0">0G • 0R (0 jogos)</span>
-          <span id="kpiWinrate0x0" class="font-semibold">0% acerto</span>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <span class="text-slate-400 block">Reds Seguidos</span>
+            <span id="kpiMaxRedStreak0x0" class="font-mono font-bold text-rose-500">0 reds</span>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-400 block">Maior Drawdown</span>
+            <span id="kpiMaxDrawdown0x0" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+          </div>
         </div>
       </div>
 
       <!-- KPI 2: Lucro Total 1x1 -->
-      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 1x1</span>
-          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20">HT 1x1</span>
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 1x1</span>
+            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20">HT 1x1</span>
+          </div>
+          <div id="kpiProfit1x1" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+            R$ 0,00
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpiRecord1x1">0G • 0R (0 jogos)</span>
+            <span id="kpiWinrate1x1" class="font-semibold">0% acerto</span>
+          </div>
         </div>
-        <div id="kpiProfit1x1" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
-          R$ 0,00
-        </div>
-        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span id="kpiRecord1x1">0G • 0R (0 jogos)</span>
-          <span id="kpiWinrate1x1" class="font-semibold">0% acerto</span>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <span class="text-slate-400 block">Reds Seguidos</span>
+            <span id="kpiMaxRedStreak1x1" class="font-mono font-bold text-rose-500">0 reds</span>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-400 block">Maior Drawdown</span>
+            <span id="kpiMaxDrawdown1x1" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+          </div>
         </div>
       </div>
 
       <!-- KPI 3: Lucro Total 2x0 -->
-      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 2x0</span>
-          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20">HT 2x0</span>
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Jogos 2x0</span>
+            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20">HT 2x0</span>
+          </div>
+          <div id="kpiProfit2x0" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+            R$ 0,00
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpiRecord2x0">0G • 0R (0 jogos)</span>
+            <span id="kpiWinrate2x0" class="font-semibold">0% acerto</span>
+          </div>
         </div>
-        <div id="kpiProfit2x0" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
-          R$ 0,00
-        </div>
-        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span id="kpiRecord2x0">0G • 0R (0 jogos)</span>
-          <span id="kpiWinrate2x0" class="font-semibold">0% acerto</span>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <span class="text-slate-400 block">Reds Seguidos</span>
+            <span id="kpiMaxRedStreak2x0" class="font-mono font-bold text-rose-500">0 reds</span>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-400 block">Maior Drawdown</span>
+            <span id="kpiMaxDrawdown2x0" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+          </div>
         </div>
       </div>
 
       <!-- KPI 4: Lucro Combinado (0x0 + 1x1 + 2x0) -->
-      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Combinado</span>
-          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">0x0+1x1+2x0</span>
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Combinado</span>
+            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">0x0+1x1+2x0</span>
+          </div>
+          <div id="kpiProfitTotal" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
+            R$ 0,00
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpiTotalGames">0 entradas na faixa</span>
+            <span id="kpiTotalStake" class="font-mono">Stake: R$ 1.000</span>
+          </div>
         </div>
-        <div id="kpiProfitTotal" class="mt-2 text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">
-          R$ 0,00
-        </div>
-        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span id="kpiTotalGames">0 entradas na faixa</span>
-          <span id="kpiTotalStake" class="font-mono">Stake: R$ 1.000</span>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+          <div>
+            <span class="text-slate-400 block">Reds Seguidos (Geral)</span>
+            <span id="kpiMaxRedStreakTotal" class="font-mono font-bold text-rose-500">0 reds</span>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-400 block">Drawdown Combinado</span>
+            <span id="kpiMaxDrawdownTotal" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+          </div>
         </div>
       </div>
 
       <!-- KPI 5: Taxa de Acerto & ROI -->
-      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assertividade &amp; ROI</span>
-          <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-400"></i>
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assertividade &amp; ROI</span>
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span id="kpiWinrateTotal" class="text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">0,0%</span>
+            <span id="kpiRoiTotal" class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500">ROI +0,0%</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpiRecordTotal">0 Greens • 0 Reds</span>
+            <span id="kpiOddRangeLabel" class="font-mono">Faixas individuais</span>
+          </div>
         </div>
-        <div class="mt-2 flex items-baseline gap-2.5">
-          <span id="kpiWinrateTotal" class="text-2xl sm:text-2xl xl:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">0,0%</span>
-          <span id="kpiRoiTotal" class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500">ROI +0,0%</span>
-        </div>
-        <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span id="kpiRecordTotal">0 Greens • 0 Reds</span>
-          <span id="kpiOddRangeLabel" class="font-mono">Faixas individuais</span>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+          <span>Sequência Cronológica</span>
+          <span class="font-mono text-slate-500 dark:text-slate-300">Pico → Vale</span>
         </div>
       </div>
     </section>
@@ -1310,7 +1364,7 @@
       renderTable('tableBody0x0', currentSummary0x0, '0x0');
       renderTable('tableBody1x1', currentSummary1x1, '1x1');
       renderTable('tableBody2x0', currentSummary2x0, '2x0');
-      updateTotalsAndKPIs(stake, range0x0, range1x1, range2x0);
+      updateTotalsAndKPIs(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
       renderMonthlySummary(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
       updateChart();
       updateEvolutionChart(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
@@ -1498,7 +1552,51 @@
         return acc;
       }, { greens: 0, reds: 0, games: 0, profit: 0 });
     }
-    function updateTotalsAndKPIs(stake, range0x0, range1x1, range2x0) {
+
+    function computeSequenceRiskMetrics(matches, stake, rule) {
+      // Ordena cronologicamente por data e horário (mantendo a ordem original da planilha como desempate)
+      const ordered = [...matches].sort((a, b) => {
+        const ka = parseDateSortKeyAndLabel(a.date).key;
+        const kb = parseDateSortKeyAndLabel(b.date).key;
+        if (ka !== kb) return ka.localeCompare(kb);
+        const ta = (a.dateTime.split(' ')[1] || '').padStart(5, '0');
+        const tb = (b.dateTime.split(' ')[1] || '').padStart(5, '0');
+        if (ta !== tb) return ta.localeCompare(tb);
+        return (a.id || 0) - (b.id || 0);
+      });
+
+      let currentRedStreak = 0;
+      let maxRedStreak = 0;
+      let equity = 0;
+      let peakEquity = 0;
+      let maxDrawdown = 0;
+
+      ordered.forEach(m => {
+        const green = isMatchGreen(m, rule);
+        if (green) {
+          currentRedStreak = 0;
+          equity += stake * (m.oddFt - 1);
+        } else {
+          currentRedStreak++;
+          if (currentRedStreak > maxRedStreak) {
+            maxRedStreak = currentRedStreak;
+          }
+          equity -= stake;
+        }
+
+        if (equity > peakEquity) {
+          peakEquity = equity;
+        }
+        const dd = peakEquity - equity;
+        if (dd > maxDrawdown) {
+          maxDrawdown = dd;
+        }
+      });
+
+      return { maxRedStreak, maxDrawdown };
+    }
+
+    function updateTotalsAndKPIs(filteredMatches, stake, rule, range0x0, range1x1, range2x0) {
       const s0 = sumStats(currentSummary0x0);
       const s1 = sumStats(currentSummary1x1);
       const s2 = sumStats(currentSummary2x0);
@@ -1507,6 +1605,37 @@
       const totalReds   = s0.reds + s1.reds + s2.reds;
       const totalGames  = s0.games + s1.games + s2.games;
       const totalProfit = s0.profit + s1.profit + s2.profit;
+
+      // Calcula sequência máxima de reds e maior drawdown (pico ao vale) por método e combinado
+      const inRange = (m, range) => {
+        const c = Math.round(m.oddFt * 100);
+        return c >= Math.round(range.minOdd * 100) && c <= Math.round(range.maxOdd * 100);
+      };
+
+      const matches0x0 = filteredMatches.filter(m => m.htType === '0x0' && inRange(m, range0x0));
+      const matches1x1 = filteredMatches.filter(m => m.htType === '1x1' && inRange(m, range1x1));
+      const matches2x0 = filteredMatches.filter(m => m.htType === '2x0' && inRange(m, range2x0));
+      const matchesAll = [...matches0x0, ...matches1x1, ...matches2x0];
+
+      const risk0 = computeSequenceRiskMetrics(matches0x0, stake, rule);
+      const risk1 = computeSequenceRiskMetrics(matches1x1, stake, rule);
+      const risk2 = computeSequenceRiskMetrics(matches2x0, stake, rule);
+      const riskAll = computeSequenceRiskMetrics(matchesAll, stake, rule);
+
+      const formatStreak = (n) => `${n} ${n === 1 ? 'red' : 'reds'}`;
+      const formatDD = (val) => val > 0.001 ? `-${formatCurrencyBR(val)}` : 'R$ 0,00';
+
+      document.getElementById('kpiMaxRedStreak0x0').textContent = formatStreak(risk0.maxRedStreak);
+      document.getElementById('kpiMaxDrawdown0x0').textContent = formatDD(risk0.maxDrawdown);
+
+      document.getElementById('kpiMaxRedStreak1x1').textContent = formatStreak(risk1.maxRedStreak);
+      document.getElementById('kpiMaxDrawdown1x1').textContent = formatDD(risk1.maxDrawdown);
+
+      document.getElementById('kpiMaxRedStreak2x0').textContent = formatStreak(risk2.maxRedStreak);
+      document.getElementById('kpiMaxDrawdown2x0').textContent = formatDD(risk2.maxDrawdown);
+
+      document.getElementById('kpiMaxRedStreakTotal').textContent = formatStreak(riskAll.maxRedStreak);
+      document.getElementById('kpiMaxDrawdownTotal').textContent = formatDD(riskAll.maxDrawdown);
 
       // Cabeçalhos e Rodapés das Tabelas
       applyProfitColor(document.getElementById('headerProfit0x0'), s0.profit);
