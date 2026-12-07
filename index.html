@@ -605,6 +605,32 @@
       </div>
     </section>
 
+    <!-- Novo Gráfico: Evolução Financeira por Data (Curva de Lucro / Banca) -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold">Evolução do Lucro por Data (Curva de Capital)</h3>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Dia a Dia</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Acompanhe a evolução do dinheiro (Greens e Reds) ao longo das datas dentro das odds selecionadas de cada placar
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="evoModeLineBtn" onclick="setEvolutionMode('cumulative')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
+            Evolução Acumulada (R$)
+          </button>
+          <button id="evoModeDailyBtn" onclick="setEvolutionMode('daily')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            Resultado por Dia (R$)
+          </button>
+        </div>
+      </div>
+      <div class="relative h-72 sm:h-80 w-full">
+        <canvas id="dailyEvolutionChart"></canvas>
+      </div>
+    </section>
+
     <!-- Seção de Rodapé: Lucro Mensal Individual e Lucro Combinado -->
     <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
       <div class="p-4 sm:p-5 bg-slate-100/80 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -768,8 +794,10 @@
     let currentSummary0x0 = [];     // Resumo calculado por odd para 0x0
     let currentSummary1x1 = [];     // Resumo calculado por odd para 1x1
     let currentSummary2x0 = [];     // Resumo calculado por odd para 2x0
-    let comparisonChart = null;     // Instância Chart.js
+    let comparisonChart = null;     // Instância Chart.js (por odd)
+    let evolutionChart = null;      // Instância Chart.js (evolução por data)
     let chartMode = 'bar';          // 'bar' ou 'line'
+    let evolutionMode = 'cumulative'; // 'cumulative' ou 'daily'
 
     // =========================================================================
     // INICIALIZAÇÃO
@@ -1285,6 +1313,7 @@
       updateTotalsAndKPIs(stake, range0x0, range1x1, range2x0);
       renderMonthlySummary(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
       updateChart();
+      updateEvolutionChart(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
     }
 
     function extractMonthKeyAndLabel(dateStr) {
@@ -1665,6 +1694,218 @@
     }
 
     // =========================================================================
+    // GRÁFICO DE EVOLUÇÃO FINANCEIRA POR DATA (CURVA DE LUCRO)
+    // =========================================================================
+    function setEvolutionMode(mode) {
+      evolutionMode = mode;
+      const lineBtn = document.getElementById('evoModeLineBtn');
+      const dailyBtn = document.getElementById('evoModeDailyBtn');
+
+      if (mode === 'cumulative') {
+        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+        dailyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      } else {
+        dailyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      }
+      recalculateAll();
+    }
+
+    function parseDateSortKeyAndLabel(dateStr) {
+      const clean = String(dateStr || '').trim();
+      const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        const y = isoMatch[1];
+        const m = String(parseInt(isoMatch[2], 10)).padStart(2, '0');
+        const d = String(parseInt(isoMatch[3], 10)).padStart(2, '0');
+        return { key: `${y}-${m}-${d}`, label: `${d}/${m}` };
+      }
+
+      const slashMatch = clean.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
+      if (slashMatch) {
+        const p1 = parseInt(slashMatch[1], 10);
+        const p2 = parseInt(slashMatch[2], 10);
+        let y = slashMatch[3];
+        if (y.length === 2) y = '20' + y;
+
+        // Planilha Google Sheets usa MM/DD/YYYY (ex: 11/20/2026); se p1 > 12, assume DD/MM/YYYY
+        const month = p1 <= 12 ? p1 : p2;
+        const day = p1 <= 12 ? p2 : p1;
+        const mStr = String(month).padStart(2, '0');
+        const dStr = String(day).padStart(2, '0');
+        return { key: `${y}-${mStr}-${dStr}`, label: `${dStr}/${mStr}` };
+      }
+
+      return { key: `9999-99-99-${clean}`, label: clean || 'Sem Data' };
+    }
+
+    function updateEvolutionChart(filteredMatches, stake, rule, range0x0, range1x1, range2x0) {
+      const canvas = document.getElementById('dailyEvolutionChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const ranges = {
+        '0x0': { min: Math.round(range0x0.minOdd * 100), max: Math.round(range0x0.maxOdd * 100) },
+        '1x1': { min: Math.round(range1x1.minOdd * 100), max: Math.round(range1x1.maxOdd * 100) },
+        '2x0': { min: Math.round(range2x0.minOdd * 100), max: Math.round(range2x0.maxOdd * 100) }
+      };
+
+      const dayMap = new Map();
+
+      filteredMatches.forEach(m => {
+        const r = ranges[m.htType];
+        if (!r) return;
+        const oddCents = Math.round(m.oddFt * 100);
+        if (oddCents < r.min || oddCents > r.max) return;
+
+        const { key, label } = parseDateSortKeyAndLabel(m.date);
+        if (!dayMap.has(key)) {
+          dayMap.set(key, {
+            key,
+            label,
+            daily0x0: 0,
+            daily1x1: 0,
+            daily2x0: 0,
+            g0: 0, r0: 0,
+            g1: 0, r1: 0,
+            g2: 0, r2: 0
+          });
+        }
+
+        const bucket = dayMap.get(key);
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+
+        if (m.htType === '0x0') {
+          bucket.daily0x0 += delta;
+          if (green) bucket.g0++; else bucket.r0++;
+        } else if (m.htType === '1x1') {
+          bucket.daily1x1 += delta;
+          if (green) bucket.g1++; else bucket.r1++;
+        } else if (m.htType === '2x0') {
+          bucket.daily2x0 += delta;
+          if (green) bucket.g2++; else bucket.r2++;
+        }
+      });
+
+      const sortedDays = [...dayMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      const labels = sortedDays.map(d => d.label);
+
+      let series0 = sortedDays.map(d => d.daily0x0);
+      let series1 = sortedDays.map(d => d.daily1x1);
+      let series2 = sortedDays.map(d => d.daily2x0);
+      let seriesCombined = sortedDays.map(d => d.daily0x0 + d.daily1x1 + d.daily2x0);
+
+      if (evolutionMode === 'cumulative') {
+        let acc0 = 0, acc1 = 0, acc2 = 0, accAll = 0;
+        series0 = series0.map(v => (acc0 += v));
+        series1 = series1.map(v => (acc1 += v));
+        series2 = series2.map(v => (acc2 += v));
+        seriesCombined = seriesCombined.map(v => (accAll += v));
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const chartType = evolutionMode === 'cumulative' ? 'line' : 'bar';
+
+      if (evolutionChart) {
+        evolutionChart.destroy();
+      }
+
+      evolutionChart = new Chart(ctx, {
+        type: chartType,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: evolutionMode === 'cumulative' ? 'Evolução 0x0 (R$)' : 'Lucro/Perda Dia 0x0',
+              data: series0,
+              backgroundColor: 'rgba(14, 165, 233, 0.7)',
+              borderColor: '#0ea5e9',
+              borderWidth: 2,
+              borderRadius: 5,
+              tension: 0.25,
+              pointRadius: sortedDays.length > 35 ? 2 : 3.5,
+              fill: false
+            },
+            {
+              label: evolutionMode === 'cumulative' ? 'Evolução 1x1 (R$)' : 'Lucro/Perda Dia 1x1',
+              data: series1,
+              backgroundColor: 'rgba(168, 85, 247, 0.7)',
+              borderColor: '#a855f7',
+              borderWidth: 2,
+              borderRadius: 5,
+              tension: 0.25,
+              pointRadius: sortedDays.length > 35 ? 2 : 3.5,
+              fill: false
+            },
+            {
+              label: evolutionMode === 'cumulative' ? 'Evolução 2x0 (R$)' : 'Lucro/Perda Dia 2x0',
+              data: series2,
+              backgroundColor: 'rgba(245, 158, 11, 0.7)',
+              borderColor: '#f59e0b',
+              borderWidth: 2,
+              borderRadius: 5,
+              tension: 0.25,
+              pointRadius: sortedDays.length > 35 ? 2 : 3.5,
+              fill: false
+            },
+            {
+              label: evolutionMode === 'cumulative' ? 'Combinado Total (R$)' : 'Combinado Dia (R$)',
+              data: seriesCombined,
+              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+              borderColor: '#10b981',
+              borderWidth: 3,
+              borderRadius: 5,
+              tension: 0.25,
+              pointRadius: sortedDays.length > 35 ? 2.5 : 4,
+              fill: evolutionMode === 'cumulative' ? 'origin' : false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              labels: { color: textColor, font: { family: 'Inter', size: 12, weight: '600' } }
+            },
+            tooltip: {
+              callbacks: {
+                afterTitle: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  const d = sortedDays[idx];
+                  if (!d) return '';
+                  return `0x0: ${d.g0}G/${d.r0}R | 1x1: ${d.g1}G/${d.r1}R | 2x0: ${d.g2}G/${d.r2}R`;
+                },
+                label: (ctx) => `${ctx.dataset.label}: ${formatCurrencyBR(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: (val) => 'R$ ' + Number(val).toLocaleString('pt-BR')
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
     // MODAL DE DETALHES DOS JOGOS POR ODD
     // =========================================================================
     function openMatchesModal(htType, oddVal) {
@@ -1968,7 +2209,7 @@
       const icon = document.getElementById('themeIcon');
       icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
       lucide.createIcons();
-      updateChart();
+      recalculateAll();
     }
 
     function showToast(message, type = 'info') {
