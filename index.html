@@ -110,6 +110,12 @@
           <span class="hidden sm:inline">Exportar CSV</span>
         </button>
 
+        <!-- Botão Baixar HTML Completo (Ideal para Celular) -->
+        <button onclick="downloadFullHtmlApp()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-600/20 transition" title="Baixar o arquivo HTML completo para abrir no celular ou PC">
+          <i data-lucide="file-code" class="w-4 h-4"></i>
+          <span>Baixar HTML</span>
+        </button>
+
         <!-- Alternar Tema Claro/Escuro -->
         <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" title="Alternar tema">
           <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
@@ -694,7 +700,7 @@
           </div>
           <div>
             <h3 class="text-base font-bold tracking-tight">Lucro Mensal Individual &amp; Combinado</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Consolidado mês a mês conforme as faixas de odds individuais de cada placar</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Clique em qualquer mês para abrir o detalhamento dia a dia</p>
           </div>
         </div>
         <span id="monthlySummaryCountBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto">
@@ -840,6 +846,58 @@
     </div>
   </div>
 
+  <!-- MODAL 3: Detalhamento Diário do Mês Selecionado -->
+  <div id="dailyMonthModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-5xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50 dark:bg-slate-850">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar-days" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="dailyModalTitle" class="text-base sm:text-lg font-bold">Lucro Diário — Mês</h3>
+              <span id="dailyModalDaysBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/15 text-emerald-500">0 dias</span>
+            </div>
+            <p id="dailyModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Desempenho diário individual (0x0, 1x1, 2x0) e combinado dentro das faixas selecionadas
+            </p>
+          </div>
+        </div>
+        <button onclick="closeDailyMonthModal()" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <tr>
+              <th class="py-3 px-4">Data</th>
+              <th class="py-3 px-3 text-right text-sky-500">0x0</th>
+              <th class="py-3 px-3 text-right text-purple-400">1x1</th>
+              <th class="py-3 px-3 text-right text-amber-500">2x0</th>
+              <th class="py-3 px-3 text-center">Entradas (G/R)</th>
+              <th class="py-3 px-3 text-center">Acerto</th>
+              <th class="py-3 px-3 text-right text-emerald-500">Lucro do Dia</th>
+              <th class="py-3 px-4 text-right">Acumulado Mês</th>
+            </tr>
+          </thead>
+          <tbody id="dailyModalTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 font-mono tabular-nums">
+            <!-- Preenchido via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="dailyModalFooterSummary" class="font-mono font-semibold text-slate-600 dark:text-slate-300"></span>
+        <button onclick="closeDailyMonthModal()" class="px-4 py-2 rounded-xl font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // ESTADO GLOBAL DA APLICAÇÃO
@@ -848,190 +906,129 @@
     let currentSummary0x0 = [];     // Resumo calculado por odd para 0x0
     let currentSummary1x1 = [];     // Resumo calculado por odd para 1x1
     let currentSummary2x0 = [];     // Resumo calculado por odd para 2x0
+    let currentMonthlyBuckets = new Map(); // Agrupamento mensal com detalhamento diário
     let comparisonChart = null;     // Instância Chart.js (por odd)
     let evolutionChart = null;      // Instância Chart.js (evolução por data)
     let chartMode = 'bar';          // 'bar' ou 'line'
     let evolutionMode = 'cumulative'; // 'cumulative' ou 'daily'
 
     // =========================================================================
-    // INICIALIZAÇÃO
+    // INICIALIZAÇÃO E DADOS DE DEMONSTRAÇÃO
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      // Carrega amostra realista imediatamente enquanto tenta sincronizar ao vivo
       loadEmbeddedSampleData(false);
-      fetchFromGoogleSheets();
+      fetchFromGoogleSheets(true);
     });
 
-    function applyGlobalOddsToAll() {
-      let minVal = parseFloat(document.getElementById('globalMinOddInput').value) || 1.01;
-      let maxVal = parseFloat(document.getElementById('globalMaxOddInput').value) || 1.22;
-      if (maxVal < minVal) maxVal = minVal;
+    function loadEmbeddedSampleData(notify = true) {
+      const sampleRows = [
+        // Jogos 0x0 HT
+        ['1', 'Premier League', '11/20/2026', '16:00', 'Arsenal', 'Chelsea', '0', '0', '1', '0', '0', '1', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,35', '1,10'],
+        ['2', 'La Liga', '11/20/2026', '17:00', 'Athletic Club', 'Espanyol', '0', '0', '0', '0', '0', '0', 'Red', 'Empate', 'RED', 'RED', '', '', '', '', '', '1,40', '1,10'],
+        ['3', 'Série A', '11/21/2026', '14:00', 'Milan', 'Torino', '0', '0', '2', '0', '0', '2', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,32', '1,11'],
+        ['4', 'Bundesliga', '11/21/2026', '15:30', 'Freiburg', 'Mainz', '0', '0', '1', '1', '0', '2', 'Green', 'Empate', 'RED', 'GREEN', '', '', '', '', '', '1,30', '1,11'],
+        ['5', 'Ligue 1', '11/22/2026', '13:00', 'Lyon', 'Nantes', '0', '0', '1', '0', '0', '1', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,29', '1,11'],
+        ['6', 'Championship', '11/22/2026', '16:45', 'Leeds', 'Sunderland', '0', '0', '2', '1', '0', '3', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,34', '1,12'],
+        ['7', 'Primeira Liga', '11/23/2026', '17:30', 'Braga', 'Estoril', '0', '0', '1', '0', '0', '1', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,31', '1,12'],
+        ['8', 'Eredivisie', '11/23/2026', '16:00', 'AZ Alkmaar', 'Utrecht', '0', '0', '3', '0', '0', '3', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,36', '1,12'],
+        ['9', 'Jupiler Pro', '11/24/2026', '16:45', 'Genk', 'Gent', '0', '0', '1', '0', '0', '1', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,28', '1,12'],
+        ['10', 'Süper Lig', '11/24/2026', '14:00', 'Trabzonspor', 'Sivasspor', '0', '0', '0', '0', '0', '0', 'Red', 'Empate', 'RED', 'RED', '', '', '', '', '', '1,33', '1,12'],
+        ['11', 'Championship', '11/25/2026', '16:45', 'Southampton', 'Derby County', '0', '0', '2', '0', '0', '2', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,37', '1,15'],
+        ['12', 'Stars League', '11/26/2026', '10:00', 'Al Wakrah', 'Al Sailiya', '0', '0', '2', '3', '0', '5', 'Green', 'Visitante', 'RED', 'GREEN', '', '', '', '', '', '1,25', '1,16'],
+        ['13', 'Niké Liga', '11/27/2026', '11:30', 'Žilina', 'Banská Bystrica', '0', '0', '2', '0', '0', '2', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,26', '1,16'],
+        ['14', 'League Two', '11/28/2026', '12:00', 'York City', 'Walsall', '0', '0', '0', '0', '0', '0', 'Red', 'Empate', 'RED', 'RED', '', '', '', '', '', '1,11', '1,20'],
+        ['15', 'La Liga', '12/01/2026', '17:00', 'Athletic Club', 'Espanyol', '0', '0', '0', '1', '0', '1', 'Green', 'Visitante', 'RED', 'GREEN', '', '', '', '', '', '1,40', '1,20'],
+        ['16', 'Série A', '12/03/2026', '16:45', 'Juventus', 'Bologna', '0', '0', '2', '1', '0', '3', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,38', '1,21'],
+        ['17', 'Premier League', '12/05/2026', '12:00', 'Everton', 'Wolves', '0', '0', '1', '0', '0', '1', 'Green', 'Casa', 'RED', 'GREEN', '', '', '', '', '', '1,41', '1,22'],
 
-      const minStr = minVal.toFixed(2);
-      const maxStr = maxVal.toFixed(2);
+        // Jogos 1x1 HT
+        ['18', 'Eredivisie', '11/20/2026', '16:00', 'PSV', 'Twente', '1', '1', '3', '1', '2', '4', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,22', '1,07'],
+        ['19', 'Bundesliga', '11/21/2026', '11:30', 'Bayern', 'Augsburg', '1', '1', '4', '1', '2', '5', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,24', '1,08'],
+        ['20', 'Premier League', '11/21/2026', '14:30', 'Liverpool', 'Fulham', '1', '1', '3', '2', '2', '5', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,25', '1,09'],
+        ['21', 'La Liga', '11/22/2026', '17:00', 'Real Madrid', 'Girona', '1', '1', '3', '1', '2', '4', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,26', '1,10'],
+        ['22', 'Série A', '11/24/2026', '16:45', 'Inter', 'Lazio', '1', '1', '2', '1', '2', '3', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,27', '1,11'],
+        ['23', 'Ligue 1', '11/26/2026', '17:00', 'PSG', 'Monaco', '1', '1', '3', '2', '2', '5', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,28', '1,12'],
+        ['24', 'Bundesliga', '11/28/2026', '11:30', 'FC Union Berlin', 'RB Leipzig', '1', '1', '1', '5', '2', '6', 'Green', 'Visitante', 'GREEN', 'GREEN', '', '', '', '', '', '1,23', '1,14'],
+        ['25', 'Championship', '11/30/2026', '16:45', 'Norwich', 'Hull City', '1', '1', '1', '1', '2', '2', 'Red', 'Empate', 'GREEN', 'RED', '', '', '', '', '', '1,30', '1,15'],
+        ['26', 'Chance Národní Liga', '12/02/2026', '14:00', 'Karviná', 'Banik Ostrava B', '1', '1', '1', '3', '2', '4', 'Green', 'Visitante', 'GREEN', 'GREEN', '', '', '', '', '', '1,25', '1,17'],
+        ['27', 'Série B', '12/04/2026', '11:00', 'Ascoli', 'Vicenza', '1', '1', '2', '2', '2', '4', 'Green', 'Empate', 'GREEN', 'GREEN', '', '', '', '', '', '1,26', '1,18'],
+        ['28', 'Niké Liga', '12/05/2026', '11:30', 'Trenčín', 'Podbrezová', '1', '1', '2', '2', '2', '4', 'Green', 'Empate', 'GREEN', 'GREEN', '', '', '', '', '', '1,39', '1,18'],
+        ['29', 'Major League Soccer', '12/06/2026', '00:00', 'LAFC', 'Galaxy', '1', '1', '3', '2', '2', '5', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,35', '1,20'],
+        ['30', 'Premier League', '12/07/2026', '16:00', 'Man City', 'Newcastle', '1', '1', '2', '1', '2', '3', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,36', '1,21'],
 
-      ['0x0', '1x1', '2x0'].forEach(type => {
-        document.getElementById(`minOdd${type}`).value = minStr;
-        document.getElementById(`maxOdd${type}`).value = maxStr;
-      });
+        // Jogos 2x0 HT
+        ['31', 'Bundesliga', '11/21/2026', '11:30', 'Dortmund', 'Bochum', '2', '0', '3', '0', '2', '3', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,24', '1,11'],
+        ['32', 'Premier League', '11/22/2026', '11:00', 'Arsenal', 'Ipswich', '2', '0', '4', '0', '2', '4', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,26', '1,13'],
+        ['33', 'La Liga', '11/24/2026', '14:30', 'Barcelona', 'Leganés', '2', '0', '3', '1', '2', '4', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,28', '1,15'],
+        ['34', 'Série A', '11/26/2026', '16:45', 'Atalanta', 'Empoli', '2', '0', '2', '0', '2', '2', 'Red', 'Casa', 'GREEN', 'RED', '', '', '', '', '', '1,30', '1,17'],
+        ['35', 'Primeira Liga', '11/29/2026', '17:30', 'Sporting', 'Farense', '2', '0', '3', '0', '2', '3', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,31', '1,18'],
+        ['36', 'Eredivisie', '12/01/2026', '16:00', 'Ajax', 'Almere City', '2', '0', '4', '1', '2', '5', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,33', '1,20'],
+        ['37', 'Jupiler Pro', '12/04/2026', '16:45', 'Club Brugge', 'Kortrijk', '2', '0', '3', '0', '2', '3', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,35', '1,21'],
+        ['38', 'Championship', '12/07/2026', '16:45', 'Sheffield United', 'Watford', '2', '0', '4', '0', '2', '4', 'Green', 'Casa', 'GREEN', 'GREEN', '', '', '', '', '', '1,38', '1,22']
+      ];
 
-      recalculateAll();
-      showToast(`Faixa ${formatOddBR(minVal)} a ${formatOddBR(maxVal)} aplicada aos 3 placares.`, 'info');
+      const header = ['', 'Liga', 'Data / Horário', 'Data / Horário', 'Time Casa', 'Time Visitante', 'Placar HT Casa', 'Placar HT Visitante', 'Placar FT Casa', 'Placar FT Visitante', 'Total Gols HT', 'Total Gols FT', 'GOLS 2 T', 'Resultado FT', 'Green HT', 'Green FT', '', '', '', '', '', 'ODD HT', 'ODD FT'];
+      const count = parseMatrixData([header, ...sampleRows]);
+      updateDataSourceBadge('demo', `Modo Demonstração (${count} jogos)`);
+      if (notify) showToast('Dados de demonstração restaurados.', 'info');
     }
 
     // =========================================================================
-    // DADOS DE DEMONSTRAÇÃO (EXATOS DA IMAGEM DO EXCEL + AMOSTRA 2x0)
+    // SINCRONIZAÇÃO COM GOOGLE SHEETS (JSONP + CSV FALLBACK)
     // =========================================================================
-    function loadEmbeddedSampleData(notify = false) {
-      const sampleMatches = [];
-      let idCounter = 1;
-
-      const addEntries = (htType, oddVal, greens, reds) => {
-        const [htH, htA] = htType.split('x').map(Number);
-        for (let i = 0; i < greens; i++) {
-          sampleMatches.push({
-            id: idCounter++,
-            league: 'Exemplo Planilha',
-            date: '20/11/2026',
-            dateTime: '20/11/2026 15:00',
-            homeTeam: `Time Casa ${idCounter}`,
-            awayTeam: `Time Visitante ${idCounter}`,
-            htHome: htH,
-            htAway: htA,
-            ftHome: htH + 1,
-            ftAway: htA,
-            htScore: htType,
-            ftScore: `${htH + 1}x${htA}`,
-            goals2T: 1,
-            htType,
-            oddFt: oddVal,
-            greenFtRaw: 'GREEN'
-          });
-        }
-        for (let i = 0; i < reds; i++) {
-          sampleMatches.push({
-            id: idCounter++,
-            league: 'Exemplo Planilha',
-            date: '20/11/2026',
-            dateTime: '20/11/2026 17:00',
-            homeTeam: `Time Casa ${idCounter}`,
-            awayTeam: `Time Visitante ${idCounter}`,
-            htHome: htH,
-            htAway: htA,
-            ftHome: htH,
-            ftAway: htA,
-            htScore: htType,
-            ftScore: htType,
-            goals2T: 0,
-            htType,
-            oddFt: oddVal,
-            greenFtRaw: 'RED'
-          });
-        }
-      };
-
-      // Jogos 0x0 (exatos da imagem)
-      addEntries('0x0', 1.10, 1, 1);
-      addEntries('0x0', 1.11, 3, 0);
-      addEntries('0x0', 1.12, 4, 1);
-      addEntries('0x0', 1.13, 3, 0);
-      addEntries('0x0', 1.14, 4, 1);
-      addEntries('0x0', 1.15, 8, 0);
-      addEntries('0x0', 1.16, 4, 1);
-      addEntries('0x0', 1.17, 9, 0);
-      addEntries('0x0', 1.18, 7, 0);
-      addEntries('0x0', 1.19, 6, 1);
-      addEntries('0x0', 1.20, 4, 1);
-      addEntries('0x0', 1.21, 5, 0);
-      addEntries('0x0', 1.22, 11, 1);
-
-      // Jogos 1x1 (exatos da imagem)
-      addEntries('1x1', 1.07, 1, 0);
-      addEntries('1x1', 1.08, 1, 0);
-      addEntries('1x1', 1.09, 1, 0);
-      addEntries('1x1', 1.10, 3, 0);
-      addEntries('1x1', 1.11, 3, 0);
-      addEntries('1x1', 1.12, 2, 0);
-      addEntries('1x1', 1.14, 1, 0);
-      addEntries('1x1', 1.15, 4, 1);
-      addEntries('1x1', 1.16, 6, 0);
-      addEntries('1x1', 1.17, 3, 0);
-      addEntries('1x1', 1.18, 7, 0);
-      addEntries('1x1', 1.19, 6, 0);
-      addEntries('1x1', 1.20, 4, 1);
-      addEntries('1x1', 1.21, 5, 1);
-      addEntries('1x1', 1.22, 2, 0);
-
-      // Jogos 2x0 (amostra inicial)
-      addEntries('2x0', 1.10, 2, 0);
-      addEntries('2x0', 1.12, 3, 0);
-      addEntries('2x0', 1.14, 4, 1);
-      addEntries('2x0', 1.15, 5, 0);
-      addEntries('2x0', 1.17, 4, 0);
-      addEntries('2x0', 1.18, 3, 1);
-      addEntries('2x0', 1.20, 6, 0);
-      addEntries('2x0', 1.22, 4, 0);
-
-      allParsedMatches = sampleMatches;
-      document.getElementById('rowsProcessedInfo').textContent = `${allParsedMatches.length} jogos (0x0 / 1x1 / 2x0) carregados`;
-      updateDataSourceBadge('demo', `Amostra (${allParsedMatches.length} jogos)`);
-      populateDynamicFilters();
-      recalculateAll();
-
-      if (notify) {
-        showToast('Dados de demonstração restaurados.', 'info');
-      }
-    }
-
-    // =========================================================================
-    // CONEXÃO E SINCRONIZAÇÃO COM GOOGLE SHEETS
-    // =========================================================================
-    function extractSheetInfo(url) {
-      const idMatch = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
-      const gidMatch = url.match(/[#&?]gid=([0-9]+)/);
+    function extractSheetParams(url) {
+      const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const gidMatch = url.match(/[?&#]gid=([0-9]+)/);
       return {
         sheetId: idMatch ? idMatch[1] : null,
-        gid: gidMatch ? gidMatch[1] : '109041993'
+        gid: gidMatch ? gidMatch[1] : '0'
       };
     }
 
-    async function fetchFromGoogleSheets() {
-      const urlInput = document.getElementById('sheetUrlInput').value.trim();
-      const { sheetId, gid } = extractSheetInfo(urlInput);
+    async function fetchFromGoogleSheets(silent = false) {
+      const url = document.getElementById('sheetUrlInput').value.trim();
+      const { sheetId, gid } = extractSheetParams(url);
 
       if (!sheetId) {
-        showToast('Link do Google Sheets inválido. Verifique a URL.', 'error');
+        if (!silent) showToast('Link do Google Sheets inválido. Verifique o endereço.', 'error');
         return;
       }
 
       setSyncLoading(true);
       updateDataSourceBadge('loading', 'Sincronizando Sheets...');
 
-      // Tenta primeiro via JSONP (gviz/tq) para contornar CORS no navegador
-      const jsonpSuccess = await tryFetchViaGvizJsonp(sheetId, gid);
-      if (jsonpSuccess) {
-        setSyncLoading(false);
-        return;
+      try {
+        // Tentativa 1: JSONP via Google Visualization API (bypassa CORS)
+        const matrix = await tryFetchViaGvizJsonp(sheetId, gid);
+        if (matrix && matrix.length > 1) {
+          const count = parseMatrixData(matrix);
+          if (count > 0) {
+            document.getElementById('privateSheetAlert').classList.add('hidden');
+            updateDataSourceBadge('live', `Google Sheets Ao Vivo (${count} jogos)`);
+            if (!silent) showToast(`Planilha sincronizada! ${count} jogos 0x0/1x1/2x0 carregados.`, 'success');
+            setSyncLoading(false);
+            return;
+          }
+        }
+      } catch (err) {
+        // Segue para tentativa CSV
       }
 
-      // Fallback via CSV endpoint
       try {
+        // Tentativa 2: Endpoint CSV público
         const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
         const response = await fetch(csvUrl);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const csvText = await response.text();
-        if (csvText.trim().startsWith('<!DOCTYPE') || csvText.includes('ServiceLogin')) {
-          throw new Error('Planilha privada');
-        }
-
-        const count = parseTabularData(csvText);
-        if (count > 0) {
-          document.getElementById('privateSheetAlert').classList.add('hidden');
-          updateDataSourceBadge('live', `Google Sheets Ao Vivo (${count} jogos)`);
-          showToast(`Sincronizado! ${count} jogos 0x0/1x1/2x0 carregados.`, 'success');
-          setSyncLoading(false);
-          return;
+        if (response.ok) {
+          const csvText = await response.text();
+          const count = parseTabularData(csvText);
+          if (count > 0) {
+            document.getElementById('privateSheetAlert').classList.add('hidden');
+            updateDataSourceBadge('live', `Google Sheets Ao Vivo (${count} jogos)`);
+            if (!silent) showToast(`Planilha sincronizada! ${count} jogos carregados.`, 'success');
+            setSyncLoading(false);
+            return;
+          }
         }
       } catch (err) {
         // Falha esperada se a planilha estiver privada
@@ -1040,206 +1037,203 @@
       setSyncLoading(false);
       document.getElementById('privateSheetAlert').classList.remove('hidden');
       updateDataSourceBadge('demo', `Modo Demonstração (${allParsedMatches.length} jogos)`);
+      if (!silent) {
+        showToast('Planilha privada ou inacessível. Compartilhe como "Qualquer pessoa com o link" ou importe o arquivo.', 'error');
+      }
     }
 
     function tryFetchViaGvizJsonp(sheetId, gid) {
-      return new Promise((resolve) => {
-        const callbackName = 'gvizCallback_' + Date.now();
+      return new Promise((resolve, reject) => {
+        const callbackName = 'gvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
         const script = document.createElement('script');
-        let settled = false;
-
-        const cleanup = () => {
-          delete window[callbackName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-        };
-
         const timeout = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            cleanup();
-            resolve(false);
-          }
+          cleanup();
+          reject(new Error('Timeout GViz'));
         }, 7000);
 
-        window[callbackName] = (response) => {
-          if (settled) return;
-          settled = true;
+        function cleanup() {
           clearTimeout(timeout);
-          cleanup();
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
 
+        window[callbackName] = function (json) {
+          cleanup();
           try {
-            if (!response || response.status !== 'ok' || !response.table) {
-              resolve(false);
+            if (!json || json.status === 'error' || !json.table) {
+              reject(new Error('GViz error'));
               return;
             }
-            const cols = response.table.cols.map(c => c.label || c.id || '');
-            const rows = response.table.rows.map(r =>
-              (r.c || []).map(cell => (cell ? (cell.f !== undefined && cell.f !== null ? cell.f : cell.v) : ''))
+            const cols = (json.table.cols || []).map(c => c.label || c.id || '');
+            const rows = (json.table.rows || []).map(r =>
+              (r.c || []).map(cell => {
+                if (!cell) return '';
+                if (cell.f !== undefined && cell.f !== null && String(cell.f).trim() !== '') {
+                  return String(cell.f);
+                }
+                return cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
+              })
             );
-            const matrix = [cols, ...rows];
-            const count = parseMatrixData(matrix);
-            if (count > 0) {
-              document.getElementById('privateSheetAlert').classList.add('hidden');
-              updateDataSourceBadge('live', `Google Sheets Ao Vivo (${count} jogos)`);
-              showToast(`Sincronizado! ${count} jogos 0x0/1x1/2x0 carregados.`, 'success');
-              resolve(true);
-            } else {
-              resolve(false);
-            }
+            resolve([cols, ...rows]);
           } catch (e) {
-            resolve(false);
+            reject(e);
           }
         };
 
         script.onerror = () => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timeout);
-            cleanup();
-            resolve(false);
-          }
+          cleanup();
+          reject(new Error('Script load error'));
         };
 
-        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=responseHandler:${callbackName}&gid=${gid}`;
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?gid=${gid}&tqx=responseHandler:${callbackName}`;
         document.body.appendChild(script);
       });
     }
 
     // =========================================================================
-    // PARSER DA PLANILHA (CSV, TSV OU MATRIZ XLSX/GVIZ)
+    // PARSER DA PLANILHA (MATRIZ E TEXTO TABULAR)
     // =========================================================================
     function normalizeHeader(str) {
       return String(str || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
-        .replace(/[^a-z0-9]/g, '');
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
-    function parseBrazilianNumber(val) {
-      if (val === null || val === undefined || val === '') return NaN;
-      if (typeof val === 'number') return val;
+    function parseNumberBR(val) {
+      if (val === null || val === undefined) return NaN;
       const cleaned = String(val)
         .replace(/R\$/gi, '')
         .replace(/\s+/g, '')
-        .replace(/\./g, '')
         .replace(',', '.');
       return parseFloat(cleaned);
     }
 
+    function normalizeRawDateValue(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      // Trata formato GViz Date(2026,10,20) onde mês é 0-indexado
+      const gvizMatch = s.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/i);
+      if (gvizMatch) {
+        const y = gvizMatch[1];
+        const m = String(parseInt(gvizMatch[2], 10) + 1).padStart(2, '0');
+        const d = String(parseInt(gvizMatch[3], 10)).padStart(2, '0');
+        return `${m}/${d}/${y}`;
+      }
+      return s;
+    }
+
     function parseTabularData(rawText) {
-      const workbook = XLSX.read(rawText, { type: 'string', raw: false });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+      const workbook = XLSX.read(rawText, { type: 'string' });
+      const sheetName = workbook.SheetNames[0];
+      const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false });
       return parseMatrixData(matrix);
     }
 
     function parseMatrixData(matrix) {
       if (!Array.isArray(matrix) || matrix.length < 2) return 0;
 
-      // Localiza a linha de cabeçalho
-      let headerRowIdx = 0;
-      for (let i = 0; i < Math.min(10, matrix.length); i++) {
+      // Localiza a linha de cabeçalho procurando por "Placar HT Casa" ou "Time Casa"
+      let headerIdx = 0;
+      for (let i = 0; i < Math.min(15, matrix.length); i++) {
         const rowNorm = (matrix[i] || []).map(normalizeHeader);
-        if (rowNorm.some(h => h.includes('placarht') || h.includes('oddft') || h.includes('timecasa'))) {
-          headerRowIdx = i;
+        if (rowNorm.some(c => c.includes('placar ht') || c.includes('time casa') || c.includes('odd ft'))) {
+          headerIdx = i;
           break;
         }
       }
 
-      const headers = (matrix[headerRowIdx] || []).map(normalizeHeader);
-      const findCol = (candidates, fallbackIdx) => {
-        const idx = headers.findIndex(h => candidates.some(c => h === c || h.includes(c)));
-        return idx !== -1 ? idx : fallbackIdx;
+      const headers = (matrix[headerIdx] || []).map(normalizeHeader);
+      const findCol = (keywords, fallback) => {
+        const idx = headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
+        return idx !== -1 ? idx : fallback;
       };
 
-      const colLeague   = findCol(['liga'], 1);
-      const colHome     = findCol(['timecasa', 'casa', 'mandante'], 4);
-      const colAway     = findCol(['timevisitante', 'visitante'], 5);
-      const colHtHome   = findCol(['placarhtcasa', 'htcasa'], 6);
-      const colHtAway   = findCol(['placarhtvisitante', 'htvisitante'], 7);
-      const colFtHome   = findCol(['placarftcasa', 'ftcasa'], 8);
-      const colFtAway   = findCol(['placarftvisitante', 'ftvisitante'], 9);
-      const colGreenFt  = findCol(['greenft'], 15);
-      const colOddFt    = findCol(['oddft'], 22);
+      const colLeague = findCol(['liga'], 1);
+      // Na planilha, Coluna C (logo após Liga) é a data MM/DD/AAAA e Coluna D é o horário
+      let colDate = colLeague + 1;
+      let colTime = colLeague + 2;
 
-      // Na sua planilha, a coluna C (índice 2, ou colLeague + 1) é a Data (MM/DD/AAAA)
-      // e a coluna D (índice 3, ou colLeague + 2) é o Horário (HH:MM)
-      const colDate = colLeague >= 0 ? colLeague + 1 : 2;
-      const colTime = colLeague >= 0 ? colLeague + 2 : 3;
+      const colHome = findCol(['time casa', 'mandante'], 4);
+      const colAway = findCol(['time visitante', 'visitante'], 5);
+      const colHtHome = findCol(['placar ht casa'], 6);
+      const colHtAway = findCol(['placar ht visitante'], 7);
+      const colFtHome = findCol(['placar ft casa'], 8);
+      const colFtAway = findCol(['placar ft visitante'], 9);
+      const colGols2T = findCol(['gols 2 t', 'gols 2t'], 12);
+      const colGreenFt = findCol(['green ft'], 15);
+      const colOddFt = findCol(['odd ft'], 22);
 
-      const normalizeSheetDate = (rawVal) => {
-        const s = String(rawVal || '').trim();
-        // Caso o Google Sheets gviz retorne "Date(2026,10,20)" (mês 0-indexado)
-        const gvizDate = s.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})/);
-        if (gvizDate) {
-          const y = gvizDate[1];
-          const m = String(parseInt(gvizDate[2], 10) + 1).padStart(2, '0');
-          const d = String(parseInt(gvizDate[3], 10)).padStart(2, '0');
-          return `${m}/${d}/${y}`;
-        }
-        return s;
-      };
+      const parsed = [];
+      let totalRowsRead = 0;
 
-      const extracted = [];
-
-      for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
         const row = matrix[r];
         if (!row || row.length < 10) continue;
 
-        const htH = parseInt(row[colHtHome], 10);
-        const htA = parseInt(row[colHtAway], 10);
-        const ftH = parseInt(row[colFtHome], 10);
-        const ftA = parseInt(row[colFtAway], 10);
+        const home = String(row[colHome] || '').trim();
+        const away = String(row[colAway] || '').trim();
+        if (!home && !away) continue;
 
-        if (isNaN(htH) || isNaN(htA) || isNaN(ftH) || isNaN(ftA)) continue;
+        totalRowsRead++;
 
+        const htHome = parseInt(row[colHtHome], 10);
+        const htAway = parseInt(row[colHtAway], 10);
+        const ftHome = parseInt(row[colFtHome], 10);
+        const ftAway = parseInt(row[colFtAway], 10);
+        const oddFt = parseNumberBR(row[colOddFt]);
+
+        if (isNaN(htHome) || isNaN(htAway) || isNaN(oddFt) || oddFt <= 1.0) continue;
+
+        // Filtra apenas placares HT 0x0, 1x1 e 2x0
         let htType = null;
-        if (htH === 0 && htA === 0) htType = '0x0';
-        else if (htH === 1 && htA === 1) htType = '1x1';
-        else if (htH === 2 && htA === 0) htType = '2x0';
-        else continue;
+        if (htHome === 0 && htAway === 0) htType = '0x0';
+        else if (htHome === 1 && htAway === 1) htType = '1x1';
+        else if (htHome === 2 && htAway === 0) htType = '2x0';
 
-        const oddFt = parseBrazilianNumber(row[colOddFt]);
-        if (isNaN(oddFt) || oddFt < 1.01) continue;
+        if (!htType) continue;
 
-        const goals2T = Math.max(0, (ftH + ftA) - (htH + htA));
-        let dateStr = normalizeSheetDate(row[colDate]);
-        let timeStr = String(row[colTime] || '').trim();
+        const hasFt = !isNaN(ftHome) && !isNaN(ftAway);
+        const goals2T = hasFt ? Math.max(0, (ftHome + ftAway) - (htHome + htAway)) : 0;
 
-        // Segurança extra: se dateStr vier com horário e timeStr tiver a data, troca os dois
-        if (/^\d{1,2}:\d{2}/.test(dateStr) && !/^\d{1,2}:\d{2}/.test(timeStr) && timeStr) {
-          [dateStr, timeStr] = [timeStr, dateStr];
+        let rawDate = normalizeRawDateValue(row[colDate]);
+        let rawTime = String(row[colTime] || '').trim();
+
+        // Garante que se a coluna D tiver a data e C o horário, eles sejam invertidos corretamente
+        if (/^\d{1,2}:\d{2}/.test(rawDate) && /[\/\-]/.test(rawTime)) {
+          const tmp = rawDate;
+          rawDate = normalizeRawDateValue(rawTime);
+          rawTime = tmp;
         }
 
-        extracted.push({
-          id: r,
+        parsed.push({
+          rowIndex: r + 1,
           league: String(row[colLeague] || 'Sem Liga').trim(),
-          date: dateStr,
-          dateTime: `${dateStr} ${timeStr}`.trim(),
-          homeTeam: String(row[colHome] || 'Casa').trim(),
-          awayTeam: String(row[colAway] || 'Visitante').trim(),
-          htHome: htH,
-          htAway: htA,
-          ftHome: ftH,
-          ftAway: ftA,
-          htScore: `${htH}x${htA}`,
-          ftScore: `${ftH}x${ftA}`,
+          date: rawDate || 'Sem Data',
+          time: rawTime,
+          home,
+          away,
+          htHome,
+          htAway,
+          ftHome: hasFt ? ftHome : '-',
+          ftAway: hasFt ? ftAway : '-',
           goals2T,
-          htType,
+          gols2TStr: String(row[colGols2T] || '').trim().toUpperCase(),
+          greenFtStr: String(row[colGreenFt] || '').trim().toUpperCase(),
           oddFt: Math.round(oddFt * 100) / 100,
-          greenFtRaw: String(row[colGreenFt] || '').trim().toUpperCase()
+          htType
         });
       }
 
-      if (extracted.length > 0) {
-        allParsedMatches = extracted;
-        document.getElementById('rowsProcessedInfo').textContent = `${allParsedMatches.length} jogos (0x0 / 1x1 / 2x0) filtrados da planilha`;
-        populateDynamicFilters();
-        recalculateAll();
-      }
+      allParsedMatches = parsed;
+      document.getElementById('rowsProcessedInfo').textContent =
+        `${totalRowsRead} jogos lidos • ${parsed.length} entradas HT (0x0 / 1x1 / 2x0)`;
 
-      return extracted.length;
+      populateDynamicFilters();
+      recalculateAll();
+      return parsed.length;
     }
 
     function populateDynamicFilters() {
@@ -1249,7 +1243,7 @@
       const prevLeague = leagueSelect.value;
       const prevDate = dateSelect.value;
 
-      const leagues = [...new Set(allParsedMatches.map(m => m.league).filter(Boolean))].sort();
+      const leagues = [...new Set(allParsedMatches.map(m => m.league).filter(Boolean))].sort((a, b) => a.localeCompare(b));
       const dates = [...new Set(allParsedMatches.map(m => m.date).filter(Boolean))];
 
       leagueSelect.innerHTML = '<option value="ALL">Todas as Ligas</option>' +
@@ -1263,167 +1257,360 @@
     }
 
     function isMatchGreen(match, rule) {
-      if (rule === 'over05_2t') {
-        return match.goals2T >= 1;
-      }
       if (rule === 'exact1_2t') {
         return match.goals2T === 1;
       }
-      // Regra pela coluna Green FT da planilha
-      if (match.greenFtRaw === 'GREEN') return true;
-      if (match.greenFtRaw === 'RED') return false;
+      if (rule === 'green_ft') {
+        if (match.greenFtStr === 'GREEN') return true;
+        if (match.greenFtStr === 'RED') return false;
+        return match.goals2T >= 1;
+      }
+      // Padrão: over05_2t (>= 1 gol no 2º tempo)
       return match.goals2T >= 1;
     }
 
-    function applyProfitColor(el, profit) {
-      if (!el) return;
-      el.textContent = formatCurrencyBR(profit);
-      el.classList.remove('text-emerald-500', 'text-rose-500', 'text-slate-400');
-      if (profit > 0.001) el.classList.add('text-emerald-500');
-      else if (profit < -0.001) el.classList.add('text-rose-500');
-      else el.classList.add('text-slate-400');
+    // =========================================================================
+    // CONTROLE DE FAIXAS DE ODDS E CÁLCULO PRINCIPAL
+    // =========================================================================
+    function applyGlobalOddsToAll() {
+      const minVal = parseFloat(document.getElementById('globalMinOddInput').value) || 1.01;
+      const maxVal = parseFloat(document.getElementById('globalMaxOddInput').value) || 1.22;
+
+      document.getElementById('minOdd0x0').value = minVal.toFixed(2);
+      document.getElementById('maxOdd0x0').value = maxVal.toFixed(2);
+      document.getElementById('minOdd1x1').value = minVal.toFixed(2);
+      document.getElementById('maxOdd1x1').value = maxVal.toFixed(2);
+      document.getElementById('minOdd2x0').value = minVal.toFixed(2);
+      document.getElementById('maxOdd2x0').value = maxVal.toFixed(2);
+
+      recalculateAll();
+      showToast(`Faixa ${formatOddBR(minVal)} até ${formatOddBR(maxVal)} aplicada aos 3 placares.`, 'info');
     }
 
-    // =========================================================================
-    // MOTOR DE CÁLCULO PRINCIPAL (0x0, 1x1 e 2x0)
-    // =========================================================================
-    function recalculateAll() {
-      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 1000);
-
-      const getRangeForType = (htType) => {
-        let minOdd = parseFloat(document.getElementById(`minOdd${htType}`).value) || 1.01;
-        let maxOdd = parseFloat(document.getElementById(`maxOdd${htType}`).value) || 1.22;
-        if (maxOdd < minOdd) maxOdd = minOdd;
-
-        const startCents = Math.round(minOdd * 100);
-        const endCents = Math.round(maxOdd * 100);
-        const oddsList = [];
-        for (let c = startCents; c <= endCents; c++) {
-          oddsList.push(c / 100);
-        }
-        return { minOdd, maxOdd, oddsList };
+    function getOddRangeForType(htType) {
+      let min = parseFloat(document.getElementById(`minOdd${htType}`).value);
+      let max = parseFloat(document.getElementById(`maxOdd${htType}`).value);
+      if (isNaN(min) || min < 1.01) min = 1.01;
+      if (isNaN(max) || max < min) max = min;
+      return {
+        min: Math.round(min * 100) / 100,
+        max: Math.round(max * 100) / 100
       };
+    }
 
-      const range0x0 = getRangeForType('0x0');
-      const range1x1 = getRangeForType('1x1');
-      const range2x0 = getRangeForType('2x0');
-
+    function recalculateAll() {
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 0);
       const rule = document.getElementById('resultRuleSelect').value;
       const selectedLeague = document.getElementById('leagueFilterSelect').value;
       const selectedDate = document.getElementById('dateFilterSelect').value;
 
-      // Atualiza descrição visual da regra ativa
-      const ruleBadgeEl = document.getElementById('activeRuleBadge');
-      if (rule === 'over05_2t') {
-        ruleBadgeEl.innerHTML = 'Regra ativa: <strong>HT 0x0, 1x1 ou 2x0 + &ge; 1 gol no 2T (Over 0.5 2T) = GREEN</strong>. Clique em uma Odd para ver os jogos.';
-      } else if (rule === 'exact1_2t') {
-        ruleBadgeEl.innerHTML = 'Regra ativa: <strong>HT 0x0, 1x1 ou 2x0 + Exatamente 1 gol no 2T = GREEN</strong>. Clique em uma Odd para ver os jogos.';
-      } else {
-        ruleBadgeEl.innerHTML = 'Regra ativa: <strong>Coluna Green FT da planilha</strong>. Clique em uma Odd para ver os jogos.';
-      }
+      const range0 = getOddRangeForType('0x0');
+      const range1 = getOddRangeForType('1x1');
+      const range2 = getOddRangeForType('2x0');
 
-      // Filtra jogos pelos filtros de Liga e Data
-      const filteredMatches = allParsedMatches.filter(m => {
+      // Atualiza badge descritivo da regra ativa
+      const ruleTextMap = {
+        over05_2t: 'HT 0x0, 1x1 ou 2x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN',
+        exact1_2t: 'HT 0x0, 1x1 ou 2x0 + Exatamente 1 gol no 2T = GREEN',
+        green_ft: 'Coluna Green FT da planilha'
+      };
+      document.getElementById('activeRuleBadge').innerHTML =
+        `Regra ativa: <strong>${ruleTextMap[rule]}</strong>. Clique em uma Odd para ver os jogos.`;
+
+      // Filtra por liga e data
+      const baseFiltered = allParsedMatches.filter(m => {
         if (selectedLeague !== 'ALL' && m.league !== selectedLeague) return false;
         if (selectedDate !== 'ALL' && m.date !== selectedDate) return false;
         return true;
       });
 
-      const buildSummaryForType = (htType, oddsList) => {
-        return oddsList.map(odd => {
-          const oddCents = Math.round(odd * 100);
-          const matchesAtOdd = filteredMatches.filter(
-            m => m.htType === htType && Math.round(m.oddFt * 100) === oddCents
-          );
+      currentSummary0x0 = buildOddSummaryTable(baseFiltered, '0x0', range0.min, range0.max, stake, rule);
+      currentSummary1x1 = buildOddSummaryTable(baseFiltered, '1x1', range1.min, range1.max, stake, rule);
+      currentSummary2x0 = buildOddSummaryTable(baseFiltered, '2x0', range2.min, range2.max, stake, rule);
 
-          let greens = 0;
-          let reds = 0;
-          matchesAtOdd.forEach(m => {
-            if (isMatchGreen(m, rule)) greens++;
-            else reds++;
-          });
+      renderSummaryTable('0x0', currentSummary0x0, 'sky');
+      renderSummaryTable('1x1', currentSummary1x1, 'purple');
+      renderSummaryTable('2x0', currentSummary2x0, 'amber');
 
-          const games = greens + reds;
-          const profit = (greens * stake * (odd - 1)) - (reds * stake);
-
-          return {
-            odd,
-            greens,
-            reds,
-            games,
-            profit,
-            matches: matchesAtOdd
-          };
-        });
-      };
-
-      currentSummary0x0 = buildSummaryForType('0x0', range0x0.oddsList);
-      currentSummary1x1 = buildSummaryForType('1x1', range1x1.oddsList);
-      currentSummary2x0 = buildSummaryForType('2x0', range2x0.oddsList);
-
-      renderTable('tableBody0x0', currentSummary0x0, '0x0');
-      renderTable('tableBody1x1', currentSummary1x1, '1x1');
-      renderTable('tableBody2x0', currentSummary2x0, '2x0');
-      updateTotalsAndKPIs(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
-      renderMonthlySummary(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
-      updateChart();
-      updateEvolutionChart(filteredMatches, stake, rule, range0x0, range1x1, range2x0);
+      updateKPIsAndRiskMetrics(baseFiltered, { '0x0': range0, '1x1': range1, '2x0': range2 }, stake, rule);
+      renderMonthlySummary(baseFiltered, { '0x0': range0, '1x1': range1, '2x0': range2 }, stake, rule);
+      updateComparisonChart();
+      updateDailyEvolutionChart(baseFiltered, { '0x0': range0, '1x1': range1, '2x0': range2 }, stake, rule);
     }
 
+    function buildOddSummaryTable(matches, htType, minOdd, maxOdd, stake, rule) {
+      const startCents = Math.round(minOdd * 100);
+      const endCents = Math.round(maxOdd * 100);
+      const rows = [];
+
+      for (let c = startCents; c <= endCents; c++) {
+        const odd = c / 100;
+        const matched = matches.filter(m => m.htType === htType && Math.round(m.oddFt * 100) === c);
+        let greens = 0;
+        let reds = 0;
+
+        matched.forEach(m => {
+          if (isMatchGreen(m, rule)) greens++;
+          else reds++;
+        });
+
+        const games = greens + reds;
+        const profit = (greens * stake * (odd - 1)) - (reds * stake);
+
+        rows.push({
+          odd,
+          greens,
+          reds,
+          games,
+          profit,
+          matches: matched
+        });
+      }
+
+      return rows;
+    }
+
+    function renderSummaryTable(htType, summaryRows, accentColor) {
+      const tbody = document.getElementById(`tableBody${htType}`);
+      let totalGreen = 0;
+      let totalRed = 0;
+      let totalGames = 0;
+      let totalProfit = 0;
+
+      tbody.innerHTML = summaryRows.map(row => {
+        totalGreen += row.greens;
+        totalRed += row.reds;
+        totalGames += row.games;
+        totalProfit += row.profit;
+
+        const hasGames = row.games > 0;
+        const rowHover = hasGames
+          ? 'hover:bg-slate-100/80 dark:hover:bg-slate-800/70 cursor-pointer transition'
+          : 'opacity-55';
+        const profitCls = !hasGames
+          ? 'text-slate-400'
+          : (row.profit > 0.001
+              ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+              : (row.profit < -0.001 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400'));
+
+        const clickAttr = hasGames ? `onclick="openMatchesModal('${htType}', ${row.odd.toFixed(2)})"` : '';
+
+        return `
+          <tr ${clickAttr} class="${rowHover}">
+            <td class="py-2.5 px-4 font-semibold text-slate-700 dark:text-slate-200">${formatOddBR(row.odd)}</td>
+            <td class="py-2.5 px-3 text-center ${row.greens > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${row.greens || '-'}</td>
+            <td class="py-2.5 px-3 text-center ${row.reds > 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-400'}">${row.reds || '-'}</td>
+            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">${row.games || '-'}</td>
+            <td class="py-2.5 px-4 text-right ${profitCls}">${hasGames ? formatCurrencyBR(row.profit) : 'R$ -'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById(`footGreen${htType}`).textContent = totalGreen;
+      document.getElementById(`footRed${htType}`).textContent = totalRed;
+      document.getElementById(`footGames${htType}`).textContent = totalGames;
+
+      const footProfitEl = document.getElementById(`footProfit${htType}`);
+      const headerProfitEl = document.getElementById(`headerProfit${htType}`);
+      footProfitEl.textContent = formatCurrencyBR(totalProfit);
+      headerProfitEl.textContent = formatCurrencyBR(totalProfit);
+      applyProfitColor(footProfitEl, totalProfit);
+      applyProfitColor(headerProfitEl, totalProfit);
+    }
+
+    function applyProfitColor(el, value) {
+      el.classList.remove('text-emerald-500', 'text-emerald-600', 'dark:text-emerald-400', 'text-rose-500', 'text-rose-600', 'dark:text-rose-400', 'text-slate-400');
+      if (value > 0.001) {
+        el.classList.add('text-emerald-500');
+      } else if (value < -0.001) {
+        el.classList.add('text-rose-500');
+      } else {
+        el.classList.add('text-slate-400');
+      }
+    }
+
+    // =========================================================================
+    // CÁLCULO DE KPIs, SEQUÊNCIA DE REDS E MAIOR DRAWDOWN
+    // =========================================================================
+    function computeChronologicalStats(matches, stake, rule) {
+      // Ordena cronologicamente por data + horário + ordem da linha na planilha
+      const sorted = [...matches].sort((a, b) => {
+        const da = parseDateSortKeyAndLabel(a.date).key;
+        const db = parseDateSortKeyAndLabel(b.date).key;
+        if (da !== db) return da.localeCompare(db);
+        if (a.time !== b.time) return (a.time || '').localeCompare(b.time || '');
+        return a.rowIndex - b.rowIndex;
+      });
+
+      let greens = 0;
+      let reds = 0;
+      let profit = 0;
+      let currentRedStreak = 0;
+      let maxRedStreak = 0;
+      let peakProfit = 0;
+      let maxDrawdown = 0;
+
+      sorted.forEach(m => {
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+        profit += delta;
+
+        if (green) {
+          greens++;
+          currentRedStreak = 0;
+        } else {
+          reds++;
+          currentRedStreak++;
+          if (currentRedStreak > maxRedStreak) {
+            maxRedStreak = currentRedStreak;
+          }
+        }
+
+        if (profit > peakProfit) {
+          peakProfit = profit;
+        }
+        const dd = peakProfit - profit;
+        if (dd > maxDrawdown) {
+          maxDrawdown = dd;
+        }
+      });
+
+      const games = greens + reds;
+      const winrate = games > 0 ? (greens / games) * 100 : 0;
+
+      return { greens, reds, games, profit, winrate, maxRedStreak, maxDrawdown };
+    }
+
+    function updateKPIsAndRiskMetrics(baseFiltered, ranges, stake, rule) {
+      const inRangeMatches = baseFiltered.filter(m => {
+        const r = ranges[m.htType];
+        if (!r) return false;
+        const oddCents = Math.round(m.oddFt * 100);
+        return oddCents >= Math.round(r.min * 100) && oddCents <= Math.round(r.max * 100);
+      });
+
+      const stats0 = computeChronologicalStats(inRangeMatches.filter(m => m.htType === '0x0'), stake, rule);
+      const stats1 = computeChronologicalStats(inRangeMatches.filter(m => m.htType === '1x1'), stake, rule);
+      const stats2 = computeChronologicalStats(inRangeMatches.filter(m => m.htType === '2x0'), stake, rule);
+      const statsAll = computeChronologicalStats(inRangeMatches, stake, rule);
+
+      const updateMethodCard = (suffix, st) => {
+        const profitEl = document.getElementById(`kpiProfit${suffix}`);
+        profitEl.textContent = formatCurrencyBR(st.profit);
+        applyProfitColor(profitEl, st.profit);
+
+        document.getElementById(`kpiRecord${suffix}`).textContent = `${st.greens}G • ${st.reds}R (${st.games} jogos)`;
+        document.getElementById(`kpiWinrate${suffix}`).textContent = `${st.winrate.toFixed(1).replace('.', ',')}% acerto`;
+        document.getElementById(`kpiMaxRedStreak${suffix}`).textContent = `${st.maxRedStreak} ${st.maxRedStreak === 1 ? 'red' : 'reds'}`;
+        document.getElementById(`kpiMaxDrawdown${suffix}`).textContent = st.maxDrawdown > 0.001 ? `-${formatCurrencyBR(st.maxDrawdown)}` : 'R$ 0,00';
+      };
+
+      updateMethodCard('0x0', stats0);
+      updateMethodCard('1x1', stats1);
+      updateMethodCard('2x0', stats2);
+
+      // Card Combinado
+      const totalProfitEl = document.getElementById('kpiProfitTotal');
+      totalProfitEl.textContent = formatCurrencyBR(statsAll.profit);
+      applyProfitColor(totalProfitEl, statsAll.profit);
+
+      document.getElementById('kpiTotalGames').textContent = `${statsAll.games} entradas na faixa`;
+      document.getElementById('kpiTotalStake').textContent = `Stake: R$ ${stake.toLocaleString('pt-BR')}`;
+      document.getElementById('kpiMaxRedStreakTotal').textContent = `${statsAll.maxRedStreak} ${statsAll.maxRedStreak === 1 ? 'red' : 'reds'}`;
+      document.getElementById('kpiMaxDrawdownTotal').textContent = statsAll.maxDrawdown > 0.001 ? `-${formatCurrencyBR(statsAll.maxDrawdown)}` : 'R$ 0,00';
+
+      // Card Assertividade & ROI
+      document.getElementById('kpiWinrateTotal').textContent = `${statsAll.winrate.toFixed(1).replace('.', ',')}%`;
+      document.getElementById('kpiRecordTotal').textContent = `${statsAll.greens} Greens • ${statsAll.reds} Reds`;
+
+      const totalInvested = statsAll.games * stake;
+      const roi = totalInvested > 0 ? (statsAll.profit / totalInvested) * 100 : 0;
+      const roiEl = document.getElementById('kpiRoiTotal');
+      roiEl.textContent = `ROI ${roi >= 0 ? '+' : ''}${roi.toFixed(1).replace('.', ',')}%`;
+      roiEl.className = roi >= 0
+        ? 'text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500'
+        : 'text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-500';
+    }
+
+    // =========================================================================
+    // DATAS, AGRUPAMENTO MENSAL E TABELA DE RODAPÉ
+    // =========================================================================
     function extractMonthKeyAndLabel(dateStr) {
-      const clean = String(dateStr || '').trim();
+      const s = String(dateStr || '').trim();
       const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-      // Formato ISO YYYY-MM-DD
-      const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (isoMatch) {
-        const year = isoMatch[1];
-        const month = parseInt(isoMatch[2], 10);
-        if (month >= 1 && month <= 12) {
-          return {
-            key: `${year}-${String(month).padStart(2, '0')}`,
-            label: `${monthNames[month - 1]}/${year}`
-          };
-        }
-      }
-
-      // Formatos MM/DD/YYYY (padrão da planilha Google Sheets: 11/20/2026, 12/06/2026) ou DD/MM/YYYY
-      const slashMatch = clean.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
+      // Formato MM/DD/AAAA ou DD/MM/AAAA
+      const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
       if (slashMatch) {
-        const p1 = parseInt(slashMatch[1], 10);
-        const p2 = parseInt(slashMatch[2], 10);
-        let year = slashMatch[3];
-        if (year.length === 2) year = '20' + year;
+        let p1 = parseInt(slashMatch[1], 10);
+        let p2 = parseInt(slashMatch[2], 10);
+        let year = parseInt(slashMatch[3], 10);
+        if (year < 100) year += 2000;
 
-        // Na planilha Google Sheets o formato está em MM/DD/YYYY (ex: 11/20/2026 = Nov, 12/01/2026 = Dez)
-        // Se p1 > 12 (ex: 20/11/2026), assume DD/MM/YYYY; caso contrário, p1 é o mês (MM/DD/YYYY)
-        let month = p1 <= 12 ? p1 : p2;
-
-        if (month >= 1 && month <= 12) {
-          return {
-            key: `${year}-${String(month).padStart(2, '0')}`,
-            label: `${monthNames[month - 1]}/${year}`
-          };
+        // Na planilha do usuário a coluna C está no formato MM/DD/AAAA (ex: 11/20/2026)
+        let month = p1;
+        if (p1 > 12 && p2 <= 12) {
+          month = p2;
         }
+        month = Math.max(1, Math.min(12, month));
+        const key = `${year}-${String(month).padStart(2, '0')}`;
+        const label = `${monthNames[month - 1]}/${year}`;
+        return { key, label };
       }
 
-      return { key: '9999-99', label: clean || 'Sem Data' };
+      // Formato ISO AAAA-MM-DD
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        const year = parseInt(isoMatch[1], 10);
+        const month = Math.max(1, Math.min(12, parseInt(isoMatch[2], 10)));
+        return {
+          key: `${year}-${String(month).padStart(2, '0')}`,
+          label: `${monthNames[month - 1]}/${year}`
+        };
+      }
+
+      return { key: '9999-99', label: s || 'Sem Data' };
     }
 
-    function renderMonthlySummary(filteredMatches, stake, rule, range0x0, range1x1, range2x0) {
-      const ranges = {
-        '0x0': { min: Math.round(range0x0.minOdd * 100), max: Math.round(range0x0.maxOdd * 100) },
-        '1x1': { min: Math.round(range1x1.minOdd * 100), max: Math.round(range1x1.maxOdd * 100) },
-        '2x0': { min: Math.round(range2x0.minOdd * 100), max: Math.round(range2x0.maxOdd * 100) }
-      };
+    function parseDateSortKeyAndLabel(dateStr) {
+      const s = String(dateStr || '').trim();
+      const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (slashMatch) {
+        let p1 = parseInt(slashMatch[1], 10);
+        let p2 = parseInt(slashMatch[2], 10);
+        let year = parseInt(slashMatch[3], 10);
+        if (year < 100) year += 2000;
 
+        let month = p1;
+        let day = p2;
+        if (p1 > 12 && p2 <= 12) {
+          day = p1;
+          month = p2;
+        }
+        const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const label = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+        return { key, label };
+      }
+
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        const year = isoMatch[1];
+        const month = String(isoMatch[2]).padStart(2, '0');
+        const day = String(isoMatch[3]).padStart(2, '0');
+        return { key: `${year}-${month}-${day}`, label: `${day}/${month}` };
+      }
+
+      return { key: s || '9999-99-99', label: s || 'Sem Data' };
+    }
+
+    function renderMonthlySummary(baseFiltered, ranges, stake, rule) {
       const monthMap = new Map();
 
-      filteredMatches.forEach(m => {
+      baseFiltered.forEach(m => {
         const r = ranges[m.htType];
         if (!r) return;
         const oddCents = Math.round(m.oddFt * 100);
-        if (oddCents < r.min || oddCents > r.max) return;
+        if (oddCents < Math.round(r.min * 100) || oddCents > Math.round(r.max * 100)) return;
 
         const { key, label } = extractMonthKeyAndLabel(m.date);
         if (!monthMap.has(key)) {
@@ -1434,7 +1621,8 @@
             profit1x1: 0,
             profit2x0: 0,
             greens: 0,
-            reds: 0
+            reds: 0,
+            daysMap: new Map()
           });
         }
 
@@ -1448,29 +1636,63 @@
 
         if (green) bucket.greens++;
         else bucket.reds++;
+
+        // Agrupa também por dia dentro do mês para o modal diário
+        const dayInfo = parseDateSortKeyAndLabel(m.date);
+        if (!bucket.daysMap.has(dayInfo.key)) {
+          bucket.daysMap.set(dayInfo.key, {
+            key: dayInfo.key,
+            label: dayInfo.label,
+            fullDate: m.date,
+            profit0x0: 0,
+            profit1x1: 0,
+            profit2x0: 0,
+            greens: 0,
+            reds: 0
+          });
+        }
+        const dayBucket = bucket.daysMap.get(dayInfo.key);
+        if (m.htType === '0x0') dayBucket.profit0x0 += delta;
+        else if (m.htType === '1x1') dayBucket.profit1x1 += delta;
+        else if (m.htType === '2x0') dayBucket.profit2x0 += delta;
+        if (green) dayBucket.greens++;
+        else dayBucket.reds++;
       });
 
+      currentMonthlyBuckets = monthMap;
       const sortedMonths = [...monthMap.values()].sort((a, b) => a.key.localeCompare(b.key));
       document.getElementById('monthlySummaryCountBadge').textContent =
         `${sortedMonths.length} ${sortedMonths.length === 1 ? 'mês analisado' : 'meses analisados'}`;
 
+      const formatCell = (val) => {
+        if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
+        const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
+        return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
+      };
+
       const tbody = document.getElementById('monthlyTableBody');
+      let sum0 = 0;
+      let sum1 = 0;
+      let sum2 = 0;
+      let sumG = 0;
+      let sumR = 0;
+
       if (sortedMonths.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-6 px-4 text-center text-xs text-slate-400 font-sans">
-              Nenhuma entrada encontrada nas faixas de odds selecionadas para agrupar por mês.
+            <td colspan="7" class="py-6 px-4 text-center text-xs text-slate-400">
+              Nenhuma entrada encontrada nas faixas de odds selecionadas.
             </td>
           </tr>
         `;
       } else {
-        const formatCell = (val) => {
-          if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
-          const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
-          return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
-        };
-
         tbody.innerHTML = sortedMonths.map(m => {
+          sum0 += m.profit0x0;
+          sum1 += m.profit1x1;
+          sum2 += m.profit2x0;
+          sumG += m.greens;
+          sumR += m.reds;
+
           const combined = m.profit0x0 + m.profit1x1 + m.profit2x0;
           const totalGames = m.greens + m.reds;
           const wr = totalGames > 0 ? ((m.greens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
@@ -1479,8 +1701,15 @@
             : (combined < -0.001 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-400 font-bold');
 
           return `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-              <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(m.label)}</td>
+            <tr onclick="openDailyMonthModal('${escapeHtml(m.key)}')" class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer transition group" title="Clique para ver o lucro dia a dia de ${escapeHtml(m.label)}">
+              <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">
+                <div class="flex items-center gap-2">
+                  <span>${escapeHtml(m.label)}</span>
+                  <span class="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-white transition">
+                    Ver dias (${m.daysMap.size})
+                  </span>
+                </div>
+              </td>
               <td class="py-3 px-3 text-right">${formatCell(m.profit0x0)}</td>
               <td class="py-3 px-3 text-right">${formatCell(m.profit1x1)}</td>
               <td class="py-3 px-3 text-right">${formatCell(m.profit2x0)}</td>
@@ -1494,208 +1723,31 @@
         }).join('');
       }
 
-      // Totais no rodapé da tabela mensal
-      const tot0 = sortedMonths.reduce((a, b) => a + b.profit0x0, 0);
-      const tot1 = sortedMonths.reduce((a, b) => a + b.profit1x1, 0);
-      const tot2 = sortedMonths.reduce((a, b) => a + b.profit2x0, 0);
-      const totG = sortedMonths.reduce((a, b) => a + b.greens, 0);
-      const totR = sortedMonths.reduce((a, b) => a + b.reds, 0);
-      const totGames = totG + totR;
-      const totCombined = tot0 + tot1 + tot2;
-      const totWr = totGames > 0 ? ((totG / totGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const grandTotal = sum0 + sum1 + sum2;
+      const grandGames = sumG + sumR;
+      const grandWr = grandGames > 0 ? ((sumG / grandGames) * 100).toFixed(1).replace('.', ',') : '0,0';
 
-      applyProfitColor(document.getElementById('monthFoot0x0'), tot0);
-      applyProfitColor(document.getElementById('monthFoot1x1'), tot1);
-      applyProfitColor(document.getElementById('monthFoot2x0'), tot2);
-      document.getElementById('monthFootRecord').textContent = `${totGames} (${totG}G / ${totR}R)`;
-      document.getElementById('monthFootWinrate').textContent = `${totWr}%`;
-      applyProfitColor(document.getElementById('monthFootTotal'), totCombined);
-    }
+      const f0 = document.getElementById('monthFoot0x0');
+      const f1 = document.getElementById('monthFoot1x1');
+      const f2 = document.getElementById('monthFoot2x0');
+      const fTot = document.getElementById('monthFootTotal');
 
-    function renderTable(tbodyId, summaryRows, htType) {
-      const tbody = document.getElementById(tbodyId);
-      tbody.innerHTML = summaryRows.map(row => {
-        const hasGames = row.games > 0;
-        const rowClass = hasGames
-          ? 'hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer transition'
-          : 'opacity-45';
+      f0.textContent = formatCurrencyBR(sum0);
+      f1.textContent = formatCurrencyBR(sum1);
+      f2.textContent = formatCurrencyBR(sum2);
+      fTot.textContent = formatCurrencyBR(grandTotal);
 
-        let profitClass = 'text-slate-400';
-        let profitText = 'R$ -';
-        if (hasGames) {
-          profitText = formatCurrencyBR(row.profit);
-          if (row.profit > 0.001) profitClass = 'text-emerald-600 dark:text-emerald-400 font-bold';
-          else if (row.profit < -0.001) profitClass = 'text-rose-600 dark:text-rose-400 font-bold';
-          else profitClass = 'text-slate-500 font-semibold';
-        }
+      applyProfitColor(f0, sum0);
+      applyProfitColor(f1, sum1);
+      applyProfitColor(f2, sum2);
+      applyProfitColor(fTot, grandTotal);
 
-        const clickAttr = hasGames ? `onclick="openMatchesModal('${htType}', ${row.odd})"` : '';
-
-        return `
-          <tr ${clickAttr} class="${rowClass}">
-            <td class="py-2.5 px-4 font-semibold text-slate-700 dark:text-slate-200">${formatOddBR(row.odd)}</td>
-            <td class="py-2.5 px-3 text-center ${row.greens > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400'}">${row.greens > 0 ? row.greens : '-'}</td>
-            <td class="py-2.5 px-3 text-center ${row.reds > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400'}">${hasGames ? row.reds : '-'}</td>
-            <td class="py-2.5 px-3 text-center text-slate-700 dark:text-slate-300">${hasGames ? row.games : '0'}</td>
-            <td class="py-2.5 px-4 text-right ${profitClass}">${profitText}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function sumStats(summaryList) {
-      return summaryList.reduce((acc, row) => {
-        acc.greens += row.greens;
-        acc.reds += row.reds;
-        acc.games += row.games;
-        acc.profit += row.profit;
-        return acc;
-      }, { greens: 0, reds: 0, games: 0, profit: 0 });
-    }
-
-    function computeSequenceRiskMetrics(matches, stake, rule) {
-      // Ordena cronologicamente por data e horário (mantendo a ordem original da planilha como desempate)
-      const ordered = [...matches].sort((a, b) => {
-        const ka = parseDateSortKeyAndLabel(a.date).key;
-        const kb = parseDateSortKeyAndLabel(b.date).key;
-        if (ka !== kb) return ka.localeCompare(kb);
-        const ta = (a.dateTime.split(' ')[1] || '').padStart(5, '0');
-        const tb = (b.dateTime.split(' ')[1] || '').padStart(5, '0');
-        if (ta !== tb) return ta.localeCompare(tb);
-        return (a.id || 0) - (b.id || 0);
-      });
-
-      let currentRedStreak = 0;
-      let maxRedStreak = 0;
-      let equity = 0;
-      let peakEquity = 0;
-      let maxDrawdown = 0;
-
-      ordered.forEach(m => {
-        const green = isMatchGreen(m, rule);
-        if (green) {
-          currentRedStreak = 0;
-          equity += stake * (m.oddFt - 1);
-        } else {
-          currentRedStreak++;
-          if (currentRedStreak > maxRedStreak) {
-            maxRedStreak = currentRedStreak;
-          }
-          equity -= stake;
-        }
-
-        if (equity > peakEquity) {
-          peakEquity = equity;
-        }
-        const dd = peakEquity - equity;
-        if (dd > maxDrawdown) {
-          maxDrawdown = dd;
-        }
-      });
-
-      return { maxRedStreak, maxDrawdown };
-    }
-
-    function updateTotalsAndKPIs(filteredMatches, stake, rule, range0x0, range1x1, range2x0) {
-      const s0 = sumStats(currentSummary0x0);
-      const s1 = sumStats(currentSummary1x1);
-      const s2 = sumStats(currentSummary2x0);
-
-      const totalGreens = s0.greens + s1.greens + s2.greens;
-      const totalReds   = s0.reds + s1.reds + s2.reds;
-      const totalGames  = s0.games + s1.games + s2.games;
-      const totalProfit = s0.profit + s1.profit + s2.profit;
-
-      // Calcula sequência máxima de reds e maior drawdown (pico ao vale) por método e combinado
-      const inRange = (m, range) => {
-        const c = Math.round(m.oddFt * 100);
-        return c >= Math.round(range.minOdd * 100) && c <= Math.round(range.maxOdd * 100);
-      };
-
-      const matches0x0 = filteredMatches.filter(m => m.htType === '0x0' && inRange(m, range0x0));
-      const matches1x1 = filteredMatches.filter(m => m.htType === '1x1' && inRange(m, range1x1));
-      const matches2x0 = filteredMatches.filter(m => m.htType === '2x0' && inRange(m, range2x0));
-      const matchesAll = [...matches0x0, ...matches1x1, ...matches2x0];
-
-      const risk0 = computeSequenceRiskMetrics(matches0x0, stake, rule);
-      const risk1 = computeSequenceRiskMetrics(matches1x1, stake, rule);
-      const risk2 = computeSequenceRiskMetrics(matches2x0, stake, rule);
-      const riskAll = computeSequenceRiskMetrics(matchesAll, stake, rule);
-
-      const formatStreak = (n) => `${n} ${n === 1 ? 'red' : 'reds'}`;
-      const formatDD = (val) => val > 0.001 ? `-${formatCurrencyBR(val)}` : 'R$ 0,00';
-
-      document.getElementById('kpiMaxRedStreak0x0').textContent = formatStreak(risk0.maxRedStreak);
-      document.getElementById('kpiMaxDrawdown0x0').textContent = formatDD(risk0.maxDrawdown);
-
-      document.getElementById('kpiMaxRedStreak1x1').textContent = formatStreak(risk1.maxRedStreak);
-      document.getElementById('kpiMaxDrawdown1x1').textContent = formatDD(risk1.maxDrawdown);
-
-      document.getElementById('kpiMaxRedStreak2x0').textContent = formatStreak(risk2.maxRedStreak);
-      document.getElementById('kpiMaxDrawdown2x0').textContent = formatDD(risk2.maxDrawdown);
-
-      document.getElementById('kpiMaxRedStreakTotal').textContent = formatStreak(riskAll.maxRedStreak);
-      document.getElementById('kpiMaxDrawdownTotal').textContent = formatDD(riskAll.maxDrawdown);
-
-      // Cabeçalhos e Rodapés das Tabelas
-      applyProfitColor(document.getElementById('headerProfit0x0'), s0.profit);
-      applyProfitColor(document.getElementById('headerProfit1x1'), s1.profit);
-      applyProfitColor(document.getElementById('headerProfit2x0'), s2.profit);
-
-      document.getElementById('footGreen0x0').textContent = s0.greens;
-      document.getElementById('footRed0x0').textContent = s0.reds;
-      document.getElementById('footGames0x0').textContent = s0.games;
-      applyProfitColor(document.getElementById('footProfit0x0'), s0.profit);
-
-      document.getElementById('footGreen1x1').textContent = s1.greens;
-      document.getElementById('footRed1x1').textContent = s1.reds;
-      document.getElementById('footGames1x1').textContent = s1.games;
-      applyProfitColor(document.getElementById('footProfit1x1'), s1.profit);
-
-      document.getElementById('footGreen2x0').textContent = s2.greens;
-      document.getElementById('footRed2x0').textContent = s2.reds;
-      document.getElementById('footGames2x0').textContent = s2.games;
-      applyProfitColor(document.getElementById('footProfit2x0'), s2.profit);
-
-      // KPIs Superiores
-      applyProfitColor(document.getElementById('kpiProfit0x0'), s0.profit);
-      document.getElementById('kpiRecord0x0').textContent = `${s0.greens}G • ${s0.reds}R (${s0.games} jogos)`;
-      const wr0 = s0.games > 0 ? ((s0.greens / s0.games) * 100).toFixed(1).replace('.', ',') : '0,0';
-      document.getElementById('kpiWinrate0x0').textContent = `${wr0}% acerto`;
-
-      applyProfitColor(document.getElementById('kpiProfit1x1'), s1.profit);
-      document.getElementById('kpiRecord1x1').textContent = `${s1.greens}G • ${s1.reds}R (${s1.games} jogos)`;
-      const wr1 = s1.games > 0 ? ((s1.greens / s1.games) * 100).toFixed(1).replace('.', ',') : '0,0';
-      document.getElementById('kpiWinrate1x1').textContent = `${wr1}% acerto`;
-
-      applyProfitColor(document.getElementById('kpiProfit2x0'), s2.profit);
-      document.getElementById('kpiRecord2x0').textContent = `${s2.greens}G • ${s2.reds}R (${s2.games} jogos)`;
-      const wr2 = s2.games > 0 ? ((s2.greens / s2.games) * 100).toFixed(1).replace('.', ',') : '0,0';
-      document.getElementById('kpiWinrate2x0').textContent = `${wr2}% acerto`;
-
-      applyProfitColor(document.getElementById('kpiProfitTotal'), totalProfit);
-      document.getElementById('kpiTotalGames').textContent = `${totalGames} entradas nas faixas`;
-      document.getElementById('kpiTotalStake').textContent = `Stake: R$ ${stake.toLocaleString('pt-BR')}`;
-
-      const winrateTotal = totalGames > 0 ? ((totalGreens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
-      const totalInvested = totalGames * stake;
-      const roi = totalInvested > 0 ? ((totalProfit / totalInvested) * 100) : 0;
-      const roiFormatted = `${roi >= 0 ? '+' : ''}${roi.toFixed(1).replace('.', ',')}%`;
-
-      document.getElementById('kpiWinrateTotal').textContent = `${winrateTotal}%`;
-      const roiEl = document.getElementById('kpiRoiTotal');
-      roiEl.textContent = `ROI ${roiFormatted}`;
-      roiEl.className = roi >= 0
-        ? 'text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500'
-        : 'text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-500';
-
-      document.getElementById('kpiRecordTotal').textContent = `${totalGreens} Greens • ${totalReds} Reds`;
-      document.getElementById('kpiOddRangeLabel').textContent =
-        `${formatOddBR(range0x0.minOdd)}–${formatOddBR(range0x0.maxOdd)} | ${formatOddBR(range1x1.minOdd)}–${formatOddBR(range1x1.maxOdd)} | ${formatOddBR(range2x0.minOdd)}–${formatOddBR(range2x0.maxOdd)}`;
+      document.getElementById('monthFootRecord').textContent = `${grandGames} (${sumG}G / ${sumR}R)`;
+      document.getElementById('monthFootWinrate').textContent = `${grandWr}%`;
     }
 
     // =========================================================================
-    // GRÁFICO COMPARATIVO (CHART.JS)
+    // GRÁFICOS (CHART.JS): POR ODD E EVOLUÇÃO DIÁRIA
     // =========================================================================
     function setChartMode(mode) {
       chartMode = mode;
@@ -1709,46 +1761,42 @@
         lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
         barBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
       }
-      updateChart();
+      updateComparisonChart();
     }
 
-    function updateChart() {
-      const ctx = document.getElementById('oddsComparisonChart').getContext('2d');
-
-      // Eixo X unificado cobrindo todas as odds selecionadas nas 3 colunas
-      const allCentsSet = new Set([
-        ...currentSummary0x0.map(r => Math.round(r.odd * 100)),
-        ...currentSummary1x1.map(r => Math.round(r.odd * 100)),
-        ...currentSummary2x0.map(r => Math.round(r.odd * 100))
-      ]);
-      const sortedCents = [...allCentsSet].sort((a, b) => a - b);
-      const labels = sortedCents.map(c => formatOddBR(c / 100));
-
-      const mapSeries = (summaryList) => {
-        const lookup = new Map(summaryList.map(r => [Math.round(r.odd * 100), r.profit]));
-        return sortedCents.map(c => (lookup.has(c) ? lookup.get(c) : 0));
-      };
-
-      let data0x0 = mapSeries(currentSummary0x0);
-      let data1x1 = mapSeries(currentSummary1x1);
-      let data2x0 = mapSeries(currentSummary2x0);
-
-      if (chartMode === 'line') {
-        let acc0 = 0;
-        let acc1 = 0;
-        let acc2 = 0;
-        data0x0 = data0x0.map(v => (acc0 += v));
-        data1x1 = data1x1.map(v => (acc1 += v));
-        data2x0 = data2x0.map(v => (acc2 += v));
-      }
+    function updateComparisonChart() {
+      const ctx = document.getElementById('oddsComparisonChart');
+      if (!ctx) return;
 
       const isDark = document.documentElement.classList.contains('dark');
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
-      const textColor = isDark ? '#94a3b8' : '#475569';
+      const tickColor = isDark ? '#94a3b8' : '#475569';
 
-      if (comparisonChart) {
-        comparisonChart.destroy();
+      // União ordenada de todas as odds presentes nas 3 tabelas
+      const allOddsSet = new Set([
+        ...currentSummary0x0.map(r => r.odd.toFixed(2)),
+        ...currentSummary1x1.map(r => r.odd.toFixed(2)),
+        ...currentSummary2x0.map(r => r.odd.toFixed(2))
+      ]);
+      const sortedOddKeys = [...allOddsSet].sort((a, b) => parseFloat(a) - parseFloat(b));
+      const labels = sortedOddKeys.map(k => formatOddBR(parseFloat(k)));
+
+      const map0 = new Map(currentSummary0x0.map(r => [r.odd.toFixed(2), r.profit]));
+      const map1 = new Map(currentSummary1x1.map(r => [r.odd.toFixed(2), r.profit]));
+      const map2 = new Map(currentSummary2x0.map(r => [r.odd.toFixed(2), r.profit]));
+
+      let d0 = sortedOddKeys.map(k => map0.get(k) || 0);
+      let d1 = sortedOddKeys.map(k => map1.get(k) || 0);
+      let d2 = sortedOddKeys.map(k => map2.get(k) || 0);
+
+      if (chartMode === 'line') {
+        let acc0 = 0, acc1 = 0, acc2 = 0;
+        d0 = d0.map(v => (acc0 += v));
+        d1 = d1.map(v => (acc1 += v));
+        d2 = d2.map(v => (acc2 += v));
       }
+
+      if (comparisonChart) comparisonChart.destroy();
 
       comparisonChart = new Chart(ctx, {
         type: chartMode,
@@ -1756,65 +1804,57 @@
           labels,
           datasets: [
             {
-              label: chartMode === 'bar' ? 'Lucro 0x0 (R$)' : 'Acumulado 0x0 (R$)',
-              data: data0x0,
+              label: 'Jogos 0x0 (R$)',
+              data: d0,
               backgroundColor: 'rgba(14, 165, 233, 0.75)',
               borderColor: '#0ea5e9',
               borderWidth: 2,
               borderRadius: 6,
-              tension: 0.3,
-              fill: chartMode === 'line' ? 'origin' : false,
+              tension: 0.3
             },
             {
-              label: chartMode === 'bar' ? 'Lucro 1x1 (R$)' : 'Acumulado 1x1 (R$)',
-              data: data1x1,
+              label: 'Jogos 1x1 (R$)',
+              data: d1,
               backgroundColor: 'rgba(168, 85, 247, 0.75)',
               borderColor: '#a855f7',
               borderWidth: 2,
               borderRadius: 6,
-              tension: 0.3,
-              fill: chartMode === 'line' ? 'origin' : false,
+              tension: 0.3
             },
             {
-              label: chartMode === 'bar' ? 'Lucro 2x0 (R$)' : 'Acumulado 2x0 (R$)',
-              data: data2x0,
+              label: 'Jogos 2x0 (R$)',
+              data: d2,
               backgroundColor: 'rgba(245, 158, 11, 0.75)',
               borderColor: '#f59e0b',
               borderWidth: 2,
               borderRadius: 6,
-              tension: 0.3,
-              fill: chartMode === 'line' ? 'origin' : false,
+              tension: 0.3
             }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: {
-            mode: 'index',
-            intersect: false,
-          },
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: {
-              labels: { color: textColor, font: { family: 'Inter', size: 12, weight: '600' } }
-            },
+            legend: { labels: { color: tickColor, font: { family: 'Inter', size: 12 } } },
             tooltip: {
               callbacks: {
-                label: (ctx) => `${ctx.dataset.label}: ${formatCurrencyBR(ctx.parsed.y)}`
+                label: (item) => `${item.dataset.label}: ${formatCurrencyBR(item.parsed.y)}`
               }
             }
           },
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } }
+              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 } }
             },
             y: {
               grid: { color: gridColor },
               ticks: {
-                color: textColor,
+                color: tickColor,
                 font: { family: 'JetBrains Mono', size: 11 },
-                callback: (val) => 'R$ ' + Number(val).toLocaleString('pt-BR')
+                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR')
               }
             }
           }
@@ -1822,9 +1862,6 @@
       });
     }
 
-    // =========================================================================
-    // GRÁFICO DE EVOLUÇÃO FINANCEIRA POR DATA (CURVA DE LUCRO)
-    // =========================================================================
     function setEvolutionMode(mode) {
       evolutionMode = mode;
       const lineBtn = document.getElementById('evoModeLineBtn');
@@ -1840,119 +1877,81 @@
       recalculateAll();
     }
 
-    function parseDateSortKeyAndLabel(dateStr) {
-      const clean = String(dateStr || '').trim();
-      const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (isoMatch) {
-        const y = isoMatch[1];
-        const m = String(parseInt(isoMatch[2], 10)).padStart(2, '0');
-        const d = String(parseInt(isoMatch[3], 10)).padStart(2, '0');
-        return { key: `${y}-${m}-${d}`, label: `${d}/${m}` };
-      }
+    function updateDailyEvolutionChart(baseFiltered, ranges, stake, rule) {
+      const ctx = document.getElementById('dailyEvolutionChart');
+      if (!ctx) return;
 
-      const slashMatch = clean.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
-      if (slashMatch) {
-        const p1 = parseInt(slashMatch[1], 10);
-        const p2 = parseInt(slashMatch[2], 10);
-        let y = slashMatch[3];
-        if (y.length === 2) y = '20' + y;
-
-        // Planilha Google Sheets usa MM/DD/YYYY (ex: 11/20/2026); se p1 > 12, assume DD/MM/YYYY
-        const month = p1 <= 12 ? p1 : p2;
-        const day = p1 <= 12 ? p2 : p1;
-        const mStr = String(month).padStart(2, '0');
-        const dStr = String(day).padStart(2, '0');
-        return { key: `${y}-${mStr}-${dStr}`, label: `${dStr}/${mStr}` };
-      }
-
-      return { key: `9999-99-99-${clean}`, label: clean || 'Sem Data' };
-    }
-
-    function updateEvolutionChart(filteredMatches, stake, rule, range0x0, range1x1, range2x0) {
-      const canvas = document.getElementById('dailyEvolutionChart');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-
-      const ranges = {
-        '0x0': { min: Math.round(range0x0.minOdd * 100), max: Math.round(range0x0.maxOdd * 100) },
-        '1x1': { min: Math.round(range1x1.minOdd * 100), max: Math.round(range1x1.maxOdd * 100) },
-        '2x0': { min: Math.round(range2x0.minOdd * 100), max: Math.round(range2x0.maxOdd * 100) }
-      };
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#94a3b8' : '#475569';
 
       const dayMap = new Map();
 
-      filteredMatches.forEach(m => {
+      baseFiltered.forEach(m => {
         const r = ranges[m.htType];
         if (!r) return;
         const oddCents = Math.round(m.oddFt * 100);
-        if (oddCents < r.min || oddCents > r.max) return;
+        if (oddCents < Math.round(r.min * 100) || oddCents > Math.round(r.max * 100)) return;
 
         const { key, label } = parseDateSortKeyAndLabel(m.date);
         if (!dayMap.has(key)) {
           dayMap.set(key, {
             key,
             label,
-            daily0x0: 0,
-            daily1x1: 0,
-            daily2x0: 0,
+            p0: 0, p1: 0, p2: 0,
             g0: 0, r0: 0,
             g1: 0, r1: 0,
             g2: 0, r2: 0,
-            matches: []
+            gamesList: []
           });
         }
 
-        const bucket = dayMap.get(key);
+        const d = dayMap.get(key);
         const green = isMatchGreen(m, rule);
         const delta = green ? stake * (m.oddFt - 1) : -stake;
 
-        bucket.matches.push({
+        if (m.htType === '0x0') {
+          d.p0 += delta;
+          if (green) d.g0++; else d.r0++;
+        } else if (m.htType === '1x1') {
+          d.p1 += delta;
+          if (green) d.g1++; else d.r1++;
+        } else if (m.htType === '2x0') {
+          d.p2 += delta;
+          if (green) d.g2++; else d.r2++;
+        }
+
+        d.gamesList.push({
           htType: m.htType,
-          homeTeam: m.homeTeam,
-          awayTeam: m.awayTeam,
-          htScore: m.htScore,
-          ftScore: m.ftScore,
+          home: m.home,
+          away: m.away,
+          ftHome: m.ftHome,
+          ftAway: m.ftAway,
           oddFt: m.oddFt,
           green,
           delta
         });
-
-        if (m.htType === '0x0') {
-          bucket.daily0x0 += delta;
-          if (green) bucket.g0++; else bucket.r0++;
-        } else if (m.htType === '1x1') {
-          bucket.daily1x1 += delta;
-          if (green) bucket.g1++; else bucket.r1++;
-        } else if (m.htType === '2x0') {
-          bucket.daily2x0 += delta;
-          if (green) bucket.g2++; else bucket.r2++;
-        }
       });
 
       const sortedDays = [...dayMap.values()].sort((a, b) => a.key.localeCompare(b.key));
       const labels = sortedDays.map(d => d.label);
 
-      let series0 = sortedDays.map(d => d.daily0x0);
-      let series1 = sortedDays.map(d => d.daily1x1);
-      let series2 = sortedDays.map(d => d.daily2x0);
-      let seriesCombined = sortedDays.map(d => d.daily0x0 + d.daily1x1 + d.daily2x0);
+      let series0 = sortedDays.map(d => d.p0);
+      let series1 = sortedDays.map(d => d.p1);
+      let series2 = sortedDays.map(d => d.p2);
+      let seriesTotal = sortedDays.map(d => d.p0 + d.p1 + d.p2);
 
       if (evolutionMode === 'cumulative') {
-        let acc0 = 0, acc1 = 0, acc2 = 0, accAll = 0;
-        series0 = series0.map(v => (acc0 += v));
-        series1 = series1.map(v => (acc1 += v));
-        series2 = series2.map(v => (acc2 += v));
-        seriesCombined = seriesCombined.map(v => (accAll += v));
+        let a0 = 0, a1 = 0, a2 = 0, aTot = 0;
+        series0 = series0.map(v => (a0 += v));
+        series1 = series1.map(v => (a1 += v));
+        series2 = series2.map(v => (a2 += v));
+        seriesTotal = seriesTotal.map(v => (aTot += v));
       }
 
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
-      const textColor = isDark ? '#94a3b8' : '#475569';
+      if (evolutionChart) evolutionChart.destroy();
+
       const chartType = evolutionMode === 'cumulative' ? 'line' : 'bar';
-
-      if (evolutionChart) {
-        evolutionChart.destroy();
-      }
 
       evolutionChart = new Chart(ctx, {
         type: chartType,
@@ -1960,105 +1959,105 @@
           labels,
           datasets: [
             {
-              label: evolutionMode === 'cumulative' ? 'Evolução 0x0 (R$)' : 'Lucro/Perda Dia 0x0',
+              label: 'Evolução 0x0 (R$)',
               data: series0,
-              backgroundColor: 'rgba(14, 165, 233, 0.7)',
               borderColor: '#0ea5e9',
+              backgroundColor: 'rgba(14, 165, 233, 0.18)',
               borderWidth: 2,
-              borderRadius: 5,
-              tension: 0.25,
-              pointRadius: sortedDays.length > 35 ? 2 : 3.5,
-              fill: false
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              tension: 0.25
             },
             {
-              label: evolutionMode === 'cumulative' ? 'Evolução 1x1 (R$)' : 'Lucro/Perda Dia 1x1',
+              label: 'Evolução 1x1 (R$)',
               data: series1,
-              backgroundColor: 'rgba(168, 85, 247, 0.7)',
               borderColor: '#a855f7',
+              backgroundColor: 'rgba(168, 85, 247, 0.18)',
               borderWidth: 2,
-              borderRadius: 5,
-              tension: 0.25,
-              pointRadius: sortedDays.length > 35 ? 2 : 3.5,
-              fill: false
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              tension: 0.25
             },
             {
-              label: evolutionMode === 'cumulative' ? 'Evolução 2x0 (R$)' : 'Lucro/Perda Dia 2x0',
+              label: 'Evolução 2x0 (R$)',
               data: series2,
-              backgroundColor: 'rgba(245, 158, 11, 0.7)',
               borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
               borderWidth: 2,
-              borderRadius: 5,
-              tension: 0.25,
-              pointRadius: sortedDays.length > 35 ? 2 : 3.5,
-              fill: false
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              tension: 0.25
             },
             {
-              label: evolutionMode === 'cumulative' ? 'Combinado Total (R$)' : 'Combinado Dia (R$)',
-              data: seriesCombined,
-              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+              label: 'Combinado Total (R$)',
+              data: seriesTotal,
               borderColor: '#10b981',
-              borderWidth: 3,
-              borderRadius: 5,
-              tension: 0.25,
-              pointRadius: sortedDays.length > 35 ? 2.5 : 4,
-              fill: evolutionMode === 'cumulative' ? 'origin' : false
+              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.25
             }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: {
-            mode: 'index',
-            intersect: false
-          },
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: {
-              labels: { color: textColor, font: { family: 'Inter', size: 12, weight: '600' } }
-            },
+            legend: { labels: { color: tickColor, font: { family: 'Inter', size: 12 } } },
             tooltip: {
               callbacks: {
                 afterTitle: (items) => {
-                  const chart = items[0]?.chart;
-                  const idx = items[0]?.dataIndex;
-                  const d = sortedDays[idx];
-                  if (!d || !chart) return '';
+                  if (!items || !items.length) return '';
+                  const idx = items[0].dataIndex;
+                  const dayObj = sortedDays[idx];
+                  if (!dayObj) return '';
 
-                  const showCombined = chart.isDatasetVisible(3);
-                  const show0 = showCombined || chart.isDatasetVisible(0);
-                  const show1 = showCombined || chart.isDatasetVisible(1);
-                  const show2 = showCombined || chart.isDatasetVisible(2);
+                  const chart = items[0].chart;
+                  const v0 = chart.isDatasetVisible(0);
+                  const v1 = chart.isDatasetVisible(1);
+                  const v2 = chart.isDatasetVisible(2);
+                  const vTot = chart.isDatasetVisible(3);
 
                   const parts = [];
-                  if (show0) parts.push(`0x0: ${d.g0}G/${d.r0}R`);
-                  if (show1) parts.push(`1x1: ${d.g1}G/${d.r1}R`);
-                  if (show2) parts.push(`2x0: ${d.g2}G/${d.r2}R`);
+                  if (vTot || v0) parts.push(`0x0: ${dayObj.g0}G/${dayObj.r0}R`);
+                  if (vTot || v1) parts.push(`1x1: ${dayObj.g1}G/${dayObj.r1}R`);
+                  if (vTot || v2) parts.push(`2x0: ${dayObj.g2}G/${dayObj.r2}R`);
                   return parts.join(' | ');
                 },
-                label: (ctx) => `${ctx.dataset.label}: ${formatCurrencyBR(ctx.parsed.y)}`,
+                label: (item) => `${item.dataset.label}: ${formatCurrencyBR(item.parsed.y)}`,
                 afterBody: (items) => {
-                  const chart = items[0]?.chart;
-                  const idx = items[0]?.dataIndex;
-                  const d = sortedDays[idx];
-                  if (!d || !d.matches || d.matches.length === 0 || !chart) return [];
+                  if (!items || !items.length) return [];
+                  const idx = items[0].dataIndex;
+                  const dayObj = sortedDays[idx];
+                  if (!dayObj || !dayObj.gamesList.length) return [];
 
-                  const showCombined = chart.isDatasetVisible(3);
-                  const visibleTypes = new Set();
-                  if (showCombined || chart.isDatasetVisible(0)) visibleTypes.add('0x0');
-                  if (showCombined || chart.isDatasetVisible(1)) visibleTypes.add('1x1');
-                  if (showCombined || chart.isDatasetVisible(2)) visibleTypes.add('2x0');
+                  const chart = items[0].chart;
+                  const v0 = chart.isDatasetVisible(0);
+                  const v1 = chart.isDatasetVisible(1);
+                  const v2 = chart.isDatasetVisible(2);
+                  const vTot = chart.isDatasetVisible(3);
 
-                  const filteredDayMatches = d.matches.filter(m => visibleTypes.has(m.htType));
-                  if (filteredDayMatches.length === 0) return [];
+                  const filteredGames = dayObj.gamesList.filter(g => {
+                    if (vTot) return true;
+                    if (g.htType === '0x0' && v0) return true;
+                    if (g.htType === '1x1' && v1) return true;
+                    if (g.htType === '2x0' && v2) return true;
+                    return false;
+                  });
+
+                  if (!filteredGames.length) return [];
 
                   const lines = ['', 'Partidas do dia:'];
-                  filteredDayMatches.forEach(match => {
-                    const icon = match.green ? '✅' : '❌';
-                    const sign = match.delta >= 0 ? '+' : '';
-                    lines.push(
-                      `${icon} [${match.htType}→${match.ftScore}] ${match.homeTeam} x ${match.awayTeam} (@${formatOddBR(match.oddFt)}): ${sign}${formatCurrencyBR(match.delta)}`
-                    );
+                  filteredGames.slice(0, 12).forEach(g => {
+                    const icon = g.green ? '✅' : '❌';
+                    const sign = g.delta >= 0 ? '+' : '';
+                    lines.push(`${icon} [${g.htType}→${g.ftHome}x${g.ftAway}] ${g.home} x ${g.away} (@${formatOddBR(g.oddFt)}): ${sign}${formatCurrencyBR(g.delta)}`);
                   });
+                  if (filteredGames.length > 12) {
+                    lines.push(`... e mais ${filteredGames.length - 12} jogo(s)`);
+                  }
                   return lines;
                 }
               }
@@ -2067,14 +2066,14 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } }
+              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 } }
             },
             y: {
               grid: { color: gridColor },
               ticks: {
-                color: textColor,
+                color: tickColor,
                 font: { family: 'JetBrains Mono', size: 11 },
-                callback: (val) => 'R$ ' + Number(val).toLocaleString('pt-BR')
+                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR')
               }
             }
           }
@@ -2085,56 +2084,55 @@
     // =========================================================================
     // MODAL DE DETALHES DOS JOGOS POR ODD
     // =========================================================================
-    function openMatchesModal(htType, oddVal) {
-      const summaryMap = {
-        '0x0': currentSummary0x0,
-        '1x1': currentSummary1x1,
-        '2x0': currentSummary2x0
-      };
-      const summaryList = summaryMap[htType] || currentSummary0x0;
-      const row = summaryList.find(r => Math.round(r.odd * 100) === Math.round(oddVal * 100));
-      if (!row || row.matches.length === 0) return;
-
-      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 1000);
+    function openMatchesModal(htType, oddValue) {
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 0);
       const rule = document.getElementById('resultRuleSelect').value;
+
+      const summaryList = htType === '0x0'
+        ? currentSummary0x0
+        : (htType === '1x1' ? currentSummary1x1 : currentSummary2x0);
+
+      const entry = summaryList.find(r => Math.abs(r.odd - oddValue) < 0.001);
+      if (!entry) return;
 
       const badge = document.getElementById('modalScoreBadge');
       badge.textContent = `${htType} HT`;
-      const badgeStyles = {
-        '0x0': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/15 text-sky-400',
-        '1x1': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-500/15 text-purple-400',
-        '2x0': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/15 text-amber-400'
-      };
-      badge.className = badgeStyles[htType] || badgeStyles['0x0'];
+      if (htType === '0x0') {
+        badge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/15 text-sky-400';
+      } else if (htType === '1x1') {
+        badge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-500/15 text-purple-400';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/15 text-amber-400';
+      }
 
-      document.getElementById('modalTitle').textContent = `Jogos na Odd ${formatOddBR(oddVal)}`;
-      document.getElementById('modalSubtitle').textContent = `${row.games} partida(s) encontrada(s) na faixa selecionada`;
+      document.getElementById('modalTitle').textContent = `Jogos na Odd ${formatOddBR(entry.odd)}`;
+      document.getElementById('modalSubtitle').textContent = `${entry.games} partida(s) encontrada(s) com placar ${htType} no intervalo`;
 
       const tbody = document.getElementById('modalMatchesBody');
-      tbody.innerHTML = row.matches.map(m => {
+      tbody.innerHTML = entry.matches.map(m => {
         const green = isMatchGreen(m, rule);
-        const resVal = green ? stake * (row.odd - 1) : -stake;
+        const profit = green ? stake * (m.oddFt - 1) : -stake;
         const statusBadge = green
           ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-500">GREEN</span>'
           : '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-500">RED</span>';
 
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(m.dateTime)}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(m.date)} ${escapeHtml(m.time)}</td>
             <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300">${escapeHtml(m.league)}</td>
-            <td class="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-100">${escapeHtml(m.homeTeam)} <span class="text-slate-400">x</span> ${escapeHtml(m.awayTeam)}</td>
-            <td class="py-2.5 px-3 text-center font-mono font-bold">${escapeHtml(m.htScore)}</td>
-            <td class="py-2.5 px-3 text-center font-mono">${escapeHtml(m.ftScore)}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(m.home)} <span class="text-slate-400 font-normal">x</span> ${escapeHtml(m.away)}</td>
+            <td class="py-2.5 px-3 text-center font-mono">${m.htHome}x${m.htAway}</td>
+            <td class="py-2.5 px-3 text-center font-mono font-semibold">${m.ftHome}x${m.ftAway}</td>
             <td class="py-2.5 px-3 text-center font-mono font-bold ${m.goals2T >= 1 ? 'text-emerald-500' : 'text-rose-500'}">${m.goals2T}</td>
-            <td class="py-2.5 px-3 text-center font-mono font-semibold">${formatOddBR(m.oddFt)}</td>
+            <td class="py-2.5 px-3 text-center font-mono">${formatOddBR(m.oddFt)}</td>
             <td class="py-2.5 px-3 text-center">${statusBadge}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold ${green ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(resVal)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold ${green ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(profit)}</td>
           </tr>
         `;
       }).join('');
 
       document.getElementById('modalFooterSummary').textContent =
-        `Resumo: ${row.greens} Green(s) • ${row.reds} Red(s) • Saldo: ${formatCurrencyBR(row.profit)}`;
+        `Resumo Odd ${formatOddBR(entry.odd)}: ${entry.greens}G / ${entry.reds}R • Saldo: ${formatCurrencyBR(entry.profit)}`;
 
       const modal = document.getElementById('matchesModal');
       modal.classList.remove('hidden');
@@ -2143,6 +2141,72 @@
 
     function closeMatchesModal() {
       const modal = document.getElementById('matchesModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // MODAL DE DETALHAMENTO DIÁRIO POR MÊS
+    // =========================================================================
+    function openDailyMonthModal(monthKey) {
+      const monthBucket = currentMonthlyBuckets.get(monthKey);
+      if (!monthBucket) return;
+
+      const sortedDays = [...monthBucket.daysMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      document.getElementById('dailyModalTitle').textContent = `Lucro Diário — ${monthBucket.label}`;
+      document.getElementById('dailyModalDaysBadge').textContent = `${sortedDays.length} ${sortedDays.length === 1 ? 'dia' : 'dias'}`;
+
+      const formatCell = (val) => {
+        if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
+        const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
+        return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
+      };
+
+      let runningMonthTotal = 0;
+      const tbody = document.getElementById('dailyModalTableBody');
+
+      tbody.innerHTML = sortedDays.map(d => {
+        const dayTotal = d.profit0x0 + d.profit1x1 + d.profit2x0;
+        runningMonthTotal += dayTotal;
+        const totalGames = d.greens + d.reds;
+        const wr = totalGames > 0 ? ((d.greens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+        const dayCls = dayTotal > 0.001
+          ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
+          : (dayTotal < -0.001 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-400 font-bold');
+
+        const accCls = runningMonthTotal > 0.001
+          ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+          : (runningMonthTotal < -0.001 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400');
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <td class="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">${escapeHtml(d.label)}</td>
+            <td class="py-2.5 px-3 text-right">${formatCell(d.profit0x0)}</td>
+            <td class="py-2.5 px-3 text-right">${formatCell(d.profit1x1)}</td>
+            <td class="py-2.5 px-3 text-right">${formatCell(d.profit2x0)}</td>
+            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">
+              ${totalGames} <span class="text-xs text-slate-400">(${d.greens}G/${d.reds}R)</span>
+            </td>
+            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">${wr}%</td>
+            <td class="py-2.5 px-3 text-right ${dayCls}">${formatCurrencyBR(dayTotal)}</td>
+            <td class="py-2.5 px-4 text-right ${accCls}">${formatCurrencyBR(runningMonthTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const monthTotal = monthBucket.profit0x0 + monthBucket.profit1x1 + monthBucket.profit2x0;
+      document.getElementById('dailyModalFooterSummary').textContent =
+        `Resumo ${monthBucket.label}: ${monthBucket.greens}G / ${monthBucket.reds}R • Saldo do Mês: ${formatCurrencyBR(monthTotal)}`;
+
+      const modal = document.getElementById('dailyMonthModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDailyMonthModal() {
+      const modal = document.getElementById('dailyMonthModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
@@ -2321,6 +2385,21 @@
       URL.revokeObjectURL(url);
 
       showToast('Arquivo CSV exportado com sucesso!', 'success');
+    }
+
+    function downloadFullHtmlApp() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'analisador_odds_0x0_1x1_2x0.html';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Arquivo HTML baixado! Abra na pasta Downloads do seu celular.', 'success');
     }
 
     // =========================================================================
