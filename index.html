@@ -2336,6 +2336,39 @@
     }
 
     function exportSummaryCSV() {
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 0);
+      const rule = document.getElementById('resultRuleSelect').value;
+      const selectedLeague = document.getElementById('leagueFilterSelect').value;
+      const selectedDate = document.getElementById('dateFilterSelect').value;
+
+      const range0 = getOddRangeForType('0x0');
+      const range1 = getOddRangeForType('1x1');
+      const range2 = getOddRangeForType('2x0');
+      const ranges = { '0x0': range0, '1x1': range1, '2x0': range2 };
+
+      const baseFiltered = allParsedMatches.filter(m => {
+        if (selectedLeague !== 'ALL' && m.league !== selectedLeague) return false;
+        if (selectedDate !== 'ALL' && m.date !== selectedDate) return false;
+        return true;
+      });
+
+      const inRangeMatches = baseFiltered.filter(m => {
+        const r = ranges[m.htType];
+        if (!r) return false;
+        const oddCents = Math.round(m.oddFt * 100);
+        return oddCents >= Math.round(r.min * 100) && oddCents <= Math.round(r.max * 100);
+      });
+
+      const st0 = computeChronologicalStats(inRangeMatches.filter(m => m.htType === '0x0'), stake, rule);
+      const st1 = computeChronologicalStats(inRangeMatches.filter(m => m.htType === '1x1'), stake, rule);
+      const st2 = computeChronologicalStats(inRangeMatches.filter(m => m.htType === '2x0'), stake, rule);
+      const stAll = computeChronologicalStats(inRangeMatches, stake, rule);
+
+      const calcRoi = (st) => {
+        const inv = st.games * stake;
+        return inv > 0 ? ((st.profit / inv) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+      };
+
       const maxRows = Math.max(
         currentSummary0x0.length,
         currentSummary1x1.length,
@@ -2344,9 +2377,9 @@
 
       const rows = [
         [
-          '0x0 Odd', '0x0 Green', '0x0 Red', '0x0 Jogos', '0x0 Lucro',
-          '1x1 Odd', '1x1 Green', '1x1 Red', '1x1 Jogos', '1x1 Lucro',
-          '2x0 Odd', '2x0 Green', '2x0 Red', '2x0 Jogos', '2x0 Lucro'
+          '0x0 Odd', '0x0 Green', '0x0 Red', '0x0 Jogos', '0x0 Lucro (R$)',
+          '1x1 Odd', '1x1 Green', '1x1 Red', '1x1 Jogos', '1x1 Lucro (R$)',
+          '2x0 Odd', '2x0 Green', '2x0 Red', '2x0 Jogos', '2x0 Lucro (R$)'
         ]
       ];
 
@@ -2372,6 +2405,123 @@
           r2 ? r2.profit.toFixed(2).replace('.', ',') : ''
         ]);
       }
+
+      // Linha de Total das Tabelas por Odd
+      rows.push([
+        'TOTAL 0x0', st0.greens, st0.reds, st0.games, st0.profit.toFixed(2).replace('.', ','),
+        'TOTAL 1x1', st1.greens, st1.reds, st1.games, st1.profit.toFixed(2).replace('.', ','),
+        'TOTAL 2x0', st2.greens, st2.reds, st2.games, st2.profit.toFixed(2).replace('.', ',')
+      ]);
+
+      rows.push([]);
+      rows.push(['=== RESUMO FINANCEIRO INDIVIDUAL E COMBINADO ===']);
+      rows.push(['Método', 'Faixa de Odds', 'Greens', 'Reds', 'Total Jogos', 'Taxa de Acerto', 'Lucro Líquido (R$)', 'ROI', 'Máx. Reds Seguidos', 'Maior Drawdown (R$)']);
+      rows.push([
+        'Jogos 0x0 (HT)',
+        `${formatOddBR(range0.min)} a ${formatOddBR(range0.max)}`,
+        st0.greens,
+        st0.reds,
+        st0.games,
+        `${st0.winrate.toFixed(1).replace('.', ',')}%`,
+        st0.profit.toFixed(2).replace('.', ','),
+        calcRoi(st0),
+        st0.maxRedStreak,
+        (-st0.maxDrawdown).toFixed(2).replace('.', ',')
+      ]);
+      rows.push([
+        'Jogos 1x1 (HT)',
+        `${formatOddBR(range1.min)} a ${formatOddBR(range1.max)}`,
+        st1.greens,
+        st1.reds,
+        st1.games,
+        `${st1.winrate.toFixed(1).replace('.', ',')}%`,
+        st1.profit.toFixed(2).replace('.', ','),
+        calcRoi(st1),
+        st1.maxRedStreak,
+        (-st1.maxDrawdown).toFixed(2).replace('.', ',')
+      ]);
+      rows.push([
+        'Jogos 2x0 (HT)',
+        `${formatOddBR(range2.min)} a ${formatOddBR(range2.max)}`,
+        st2.greens,
+        st2.reds,
+        st2.games,
+        `${st2.winrate.toFixed(1).replace('.', ',')}%`,
+        st2.profit.toFixed(2).replace('.', ','),
+        calcRoi(st2),
+        st2.maxRedStreak,
+        (-st2.maxDrawdown).toFixed(2).replace('.', ',')
+      ]);
+      rows.push([
+        'COMBINADO TOTAL (0x0 + 1x1 + 2x0)',
+        'Faixas Individuais',
+        stAll.greens,
+        stAll.reds,
+        stAll.games,
+        `${stAll.winrate.toFixed(1).replace('.', ',')}%`,
+        stAll.profit.toFixed(2).replace('.', ','),
+        calcRoi(stAll),
+        stAll.maxRedStreak,
+        (-stAll.maxDrawdown).toFixed(2).replace('.', ',')
+      ]);
+
+      // Resumo Mensal Individual e Combinado
+      const sortedMonths = [...currentMonthlyBuckets.values()].sort((a, b) => a.key.localeCompare(b.key));
+      if (sortedMonths.length > 0) {
+        rows.push([]);
+        rows.push(['=== LUCRO MENSAL INDIVIDUAL E COMBINADO ===']);
+        rows.push(['Mês / Ano', 'Lucro 0x0 (R$)', 'Lucro 1x1 (R$)', 'Lucro 2x0 (R$)', 'Greens', 'Reds', 'Total Jogos', 'Acerto', 'Lucro Combinado (R$)']);
+        sortedMonths.forEach(m => {
+          const comb = m.profit0x0 + m.profit1x1 + m.profit2x0;
+          const tot = m.greens + m.reds;
+          const wr = tot > 0 ? ((m.greens / tot) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+          rows.push([
+            m.label,
+            m.profit0x0.toFixed(2).replace('.', ','),
+            m.profit1x1.toFixed(2).replace('.', ','),
+            m.profit2x0.toFixed(2).replace('.', ','),
+            m.greens,
+            m.reds,
+            tot,
+            wr,
+            comb.toFixed(2).replace('.', ',')
+          ]);
+        });
+      }
+
+      // Última seção: Prompt estruturado e completo para colar em qualquer I.A.
+      const ruleDescMap = {
+        over05_2t: 'Over 0.5 Gols no 2T (>= 1 gol no segundo tempo)',
+        exact1_2t: 'Exatamente 1 gol no 2T',
+        green_ft: 'Coluna Green FT da planilha'
+      };
+
+      const aiPromptText = [
+        `PROMPT PARA ANÁLISE DE I.A. (COPIE E COLE NO CHAT):`,
+        `Atue como um analista quantitativo especialista em trading esportivo e apostas de valor (+EV). Avalie os resultados abaixo da minha estratégia de gols no 2º tempo (${ruleDescMap[rule]}) com Stake fixa de ${formatCurrencyBR(stake)} por entrada (Filtro Liga: ${selectedLeague} | Filtro Data: ${selectedDate}):`,
+        `1) MÉTODO HT 0x0 (Odds ${formatOddBR(range0.min)} a ${formatOddBR(range0.max)}): ${st0.games} jogos (${st0.greens} Greens / ${st0.reds} Reds | Acerto: ${st0.winrate.toFixed(1).replace('.', ',')}%), Lucro: ${formatCurrencyBR(st0.profit)}, ROI: ${calcRoi(st0)}, Máx. Reds Seguidos: ${st0.maxRedStreak}, Maior Drawdown: -${formatCurrencyBR(st0.maxDrawdown)}.`,
+        `2) MÉTODO HT 1x1 (Odds ${formatOddBR(range1.min)} a ${formatOddBR(range1.max)}): ${st1.games} jogos (${st1.greens} Greens / ${st1.reds} Reds | Acerto: ${st1.winrate.toFixed(1).replace('.', ',')}%), Lucro: ${formatCurrencyBR(st1.profit)}, ROI: ${calcRoi(st1)}, Máx. Reds Seguidos: ${st1.maxRedStreak}, Maior Drawdown: -${formatCurrencyBR(st1.maxDrawdown)}.`,
+        `3) MÉTODO HT 2x0 (Odds ${formatOddBR(range2.min)} a ${formatOddBR(range2.max)}): ${st2.games} jogos (${st2.greens} Greens / ${st2.reds} Reds | Acerto: ${st2.winrate.toFixed(1).replace('.', ',')}%), Lucro: ${formatCurrencyBR(st2.profit)}, ROI: ${calcRoi(st2)}, Máx. Reds Seguidos: ${st2.maxRedStreak}, Maior Drawdown: -${formatCurrencyBR(st2.maxDrawdown)}.`,
+        `4) RESULTADO COMBINADO (0x0 + 1x1 + 2x0): ${stAll.games} entradas (${stAll.greens} Greens / ${stAll.reds} Reds | Acerto: ${stAll.winrate.toFixed(1).replace('.', ',')}%), Lucro Combinado: ${formatCurrencyBR(stAll.profit)}, ROI Geral: ${calcRoi(stAll)}, Máx. Reds Seguidos: ${stAll.maxRedStreak}, Drawdown Combinado: -${formatCurrencyBR(stAll.maxDrawdown)}.`,
+        `Com base nesses dados e nas tabelas por odd acima, responda de forma objetiva e detalhada: (a) Cada método e o portfólio combinado estão matematicamente em EV+ (Valor Esperado Positivo) considerando a odd média implícita necessária para o breakeven? (b) Qual método devo continuar operando, qual devo otimizar a faixa de odds (cortando odds deficitárias) e qual devo descontinuar, se houver? (c) Faça uma avaliação completa de risco, relação Lucro/Drawdown, gestão de banca recomendada para suportar os reds seguidos e sugestões práticas de melhoria.`
+      ].join(' ');
+
+      rows.push([]);
+      rows.push([`"${aiPromptText.replace(/"/g, '""')}"`]);
+
+      const csvContent = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `analise_odds_0x0_1x1_2x0_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('CSV completo exportado com lucros individuais, combinado e prompt para I.A.!', 'success');
+    }
 
       const csvContent = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
