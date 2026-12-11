@@ -2078,6 +2078,95 @@
       lucide.createIcons();
     }
 
+    function openDailyMonthModal(monthKey) {
+      const bucket = currentMonthlyBuckets.get(monthKey);
+      if (!bucket) return;
+
+      const isHidden = (type) => hiddenMonthlyMethods.has(type);
+      const sortedDays = [...bucket.daysMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+
+      document.getElementById('dailyModalTitle').textContent = `Lucro Diário — ${bucket.label}`;
+      document.getElementById('dailyModalDaysBadge').textContent =
+        `${sortedDays.length} ${sortedDays.length === 1 ? 'dia' : 'dias'}`;
+
+      const formatDayCell = (val, type) => {
+        if (isHidden(type)) {
+          return '<span class="text-slate-400/40 line-through select-none">Oculto</span>';
+        }
+        if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
+        const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
+        return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
+      };
+
+      let runningAcc = 0;
+      let totalG = 0;
+      let totalR = 0;
+
+      const tbody = document.getElementById('dailyModalTableBody');
+      tbody.innerHTML = sortedDays.map(d => {
+        const p0 = isHidden('0x0') ? 0 : d.profit0x0;
+        const p1 = isHidden('1x1') ? 0 : d.profit1x1;
+        const p2 = isHidden('2x0') ? 0 : d.profit2x0;
+        const p22 = isHidden('2x2') ? 0 : d.profit2x2;
+        const p30 = isHidden('3x0') ? 0 : d.profit3x0;
+
+        const dayG = (isHidden('0x0') ? 0 : d.g0x0) +
+                     (isHidden('1x1') ? 0 : d.g1x1) +
+                     (isHidden('2x0') ? 0 : d.g2x0) +
+                     (isHidden('2x2') ? 0 : d.g2x2) +
+                     (isHidden('3x0') ? 0 : d.g3x0);
+
+        const dayR = (isHidden('0x0') ? 0 : d.r0x0) +
+                     (isHidden('1x1') ? 0 : d.r1x1) +
+                     (isHidden('2x0') ? 0 : d.r2x0) +
+                     (isHidden('2x2') ? 0 : d.r2x2) +
+                     (isHidden('3x0') ? 0 : d.r3x0);
+
+        const dayTotal = p0 + p1 + p2 + p22 + p30;
+        runningAcc += dayTotal;
+        totalG += dayG;
+        totalR += dayR;
+
+        const dayGames = dayG + dayR;
+        const wr = dayGames > 0 ? ((dayG / dayGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const dayCls = dayTotal > 0.001
+          ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+          : (dayTotal < -0.001 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400');
+        const accCls = runningAcc > 0.001
+          ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
+          : (runningAcc < -0.001 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-400 font-bold');
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">${escapeHtml(d.label)} <span class="text-[11px] font-normal text-slate-400">(${escapeHtml(d.fullDate)})</span></td>
+            <td class="py-2.5 px-3 text-right">${formatDayCell(d.profit0x0, '0x0')}</td>
+            <td class="py-2.5 px-3 text-right">${formatDayCell(d.profit1x1, '1x1')}</td>
+            <td class="py-2.5 px-3 text-right">${formatDayCell(d.profit2x0, '2x0')}</td>
+            <td class="py-2.5 px-3 text-right">${formatDayCell(d.profit2x2, '2x2')}</td>
+            <td class="py-2.5 px-3 text-right">${formatDayCell(d.profit3x0, '3x0')}</td>
+            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">${dayGames} <span class="text-xs text-slate-400">(${dayG}G / ${dayR}R)</span></td>
+            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">${wr}%</td>
+            <td class="py-2.5 px-3 text-right ${dayCls}">${formatCurrencyBR(dayTotal)}</td>
+            <td class="py-2.5 px-4 text-right ${accCls}">${formatCurrencyBR(runningAcc)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('dailyModalFooterSummary').textContent =
+        `Saldo de ${bucket.label}: ${formatCurrencyBR(runningAcc)} • ${totalG}G / ${totalR}R (${totalG + totalR} entradas)`;
+
+      const modal = document.getElementById('dailyMonthModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDailyMonthModal() {
+      const modal = document.getElementById('dailyMonthModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // =========================================================================
     // GRÁFICOS COMPARATIVOS (POR ODD E EVOLUÇÃO POR DATA)
     // =========================================================================
