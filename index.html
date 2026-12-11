@@ -917,11 +917,36 @@
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900">
               <th class="py-3 px-4">Mês / Ano</th>
-              <th class="py-3 px-3 text-right text-sky-500">Lucro 0x0</th>
-              <th class="py-3 px-3 text-right text-purple-400">Lucro 1x1</th>
-              <th class="py-3 px-3 text-right text-amber-500">Lucro 2x0</th>
-              <th class="py-3 px-3 text-right text-teal-400">Lucro 2x2</th>
-              <th class="py-3 px-3 text-right text-rose-400">Lucro 3x0</th>
+              <th class="py-3 px-3 text-right text-sky-500">
+                <button onclick="toggleMonthlyMethod('0x0')" id="monthToggleBtn0x0" class="inline-flex items-center justify-end gap-1.5 hover:opacity-80 transition cursor-pointer" title="Ocultar/Mostrar 0x0 na soma combinada">
+                  <span>Lucro 0x0</span>
+                  <i id="monthEyeIcon0x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-purple-400">
+                <button onclick="toggleMonthlyMethod('1x1')" id="monthToggleBtn1x1" class="inline-flex items-center justify-end gap-1.5 hover:opacity-80 transition cursor-pointer" title="Ocultar/Mostrar 1x1 na soma combinada">
+                  <span>Lucro 1x1</span>
+                  <i id="monthEyeIcon1x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-amber-500">
+                <button onclick="toggleMonthlyMethod('2x0')" id="monthToggleBtn2x0" class="inline-flex items-center justify-end gap-1.5 hover:opacity-80 transition cursor-pointer" title="Ocultar/Mostrar 2x0 na soma combinada">
+                  <span>Lucro 2x0</span>
+                  <i id="monthEyeIcon2x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-teal-400">
+                <button onclick="toggleMonthlyMethod('2x2')" id="monthToggleBtn2x2" class="inline-flex items-center justify-end gap-1.5 hover:opacity-80 transition cursor-pointer" title="Ocultar/Mostrar 2x2 na soma combinada">
+                  <span>Lucro 2x2</span>
+                  <i id="monthEyeIcon2x2" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-rose-400">
+                <button onclick="toggleMonthlyMethod('3x0')" id="monthToggleBtn3x0" class="inline-flex items-center justify-end gap-1.5 hover:opacity-80 transition cursor-pointer" title="Ocultar/Mostrar 3x0 na soma combinada">
+                  <span>Lucro 3x0</span>
+                  <i id="monthEyeIcon3x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
               <th class="py-3 px-3 text-center">Entradas (G / R)</th>
               <th class="py-3 px-3 text-center">Acerto</th>
               <th class="py-3 px-4 text-right text-emerald-500">Lucro Combinado</th>
@@ -1120,6 +1145,7 @@
     let currentSummary2x2 = [];     // Resumo calculado por odd para 2x2
     let currentSummary3x0 = [];     // Resumo calculado por odd para 3x0
     let currentMonthlyBuckets = new Map(); // Agrupamento mensal com detalhamento diário
+    let hiddenMonthlyMethods = new Set();  // Métodos ocultados na soma mensal/diária
     let comparisonChart = null;     // Instância Chart.js (por odd)
     let evolutionChart = null;      // Instância Chart.js (evolução por data)
     let chartMode = 'bar';          // 'bar' ou 'line'
@@ -1860,13 +1886,11 @@
           monthMap.set(key, {
             key,
             label,
-            profit0x0: 0,
-            profit1x1: 0,
-            profit2x0: 0,
-            profit2x2: 0,
-            profit3x0: 0,
-            greens: 0,
-            reds: 0,
+            profit0x0: 0, g0x0: 0, r0x0: 0,
+            profit1x1: 0, g1x1: 0, r1x1: 0,
+            profit2x0: 0, g2x0: 0, r2x0: 0,
+            profit2x2: 0, g2x2: 0, r2x2: 0,
+            profit3x0: 0, g3x0: 0, r3x0: 0,
             daysMap: new Map()
           });
         }
@@ -1875,14 +1899,11 @@
         const green = isMatchGreen(m, rule);
         const delta = green ? stake * (m.oddFt - 1) : -stake;
 
-        if (m.htType === '0x0') bucket.profit0x0 += delta;
-        else if (m.htType === '1x1') bucket.profit1x1 += delta;
-        else if (m.htType === '2x0') bucket.profit2x0 += delta;
-        else if (m.htType === '2x2') bucket.profit2x2 += delta;
-        else if (m.htType === '3x0') bucket.profit3x0 += delta;
-
-        if (green) bucket.greens++;
-        else bucket.reds++;
+        if (m.htType === '0x0') { bucket.profit0x0 += delta; if (green) bucket.g0x0++; else bucket.r0x0++; }
+        else if (m.htType === '1x1') { bucket.profit1x1 += delta; if (green) bucket.g1x1++; else bucket.r1x1++; }
+        else if (m.htType === '2x0') { bucket.profit2x0 += delta; if (green) bucket.g2x0++; else bucket.r2x0++; }
+        else if (m.htType === '2x2') { bucket.profit2x2 += delta; if (green) bucket.g2x2++; else bucket.r2x2++; }
+        else if (m.htType === '3x0') { bucket.profit3x0 += delta; if (green) bucket.g3x0++; else bucket.r3x0++; }
 
         // Agrupa também por dia dentro do mês para o modal diário
         const dayInfo = parseDateSortKeyAndLabel(m.date);
@@ -1891,23 +1912,19 @@
             key: dayInfo.key,
             label: dayInfo.label,
             fullDate: m.date,
-            profit0x0: 0,
-            profit1x1: 0,
-            profit2x0: 0,
-            profit2x2: 0,
-            profit3x0: 0,
-            greens: 0,
-            reds: 0
+            profit0x0: 0, g0x0: 0, r0x0: 0,
+            profit1x1: 0, g1x1: 0, r1x1: 0,
+            profit2x0: 0, g2x0: 0, r2x0: 0,
+            profit2x2: 0, g2x2: 0, r2x2: 0,
+            profit3x0: 0, g3x0: 0, r3x0: 0
           });
         }
         const dayBucket = bucket.daysMap.get(dayInfo.key);
-        if (m.htType === '0x0') dayBucket.profit0x0 += delta;
-        else if (m.htType === '1x1') dayBucket.profit1x1 += delta;
-        else if (m.htType === '2x0') dayBucket.profit2x0 += delta;
-        else if (m.htType === '2x2') dayBucket.profit2x2 += delta;
-        else if (m.htType === '3x0') dayBucket.profit3x0 += delta;
-        if (green) dayBucket.greens++;
-        else dayBucket.reds++;
+        if (m.htType === '0x0') { dayBucket.profit0x0 += delta; if (green) dayBucket.g0x0++; else dayBucket.r0x0++; }
+        else if (m.htType === '1x1') { dayBucket.profit1x1 += delta; if (green) dayBucket.g1x1++; else dayBucket.r1x1++; }
+        else if (m.htType === '2x0') { dayBucket.profit2x0 += delta; if (green) dayBucket.g2x0++; else dayBucket.r2x0++; }
+        else if (m.htType === '2x2') { dayBucket.profit2x2 += delta; if (green) dayBucket.g2x2++; else dayBucket.r2x2++; }
+        else if (m.htType === '3x0') { dayBucket.profit3x0 += delta; if (green) dayBucket.g3x0++; else dayBucket.r3x0++; }
       });
 
       currentMonthlyBuckets = monthMap;
@@ -1915,7 +1932,12 @@
       document.getElementById('monthlySummaryCountBadge').textContent =
         `${sortedMonths.length} ${sortedMonths.length === 1 ? 'mês analisado' : 'meses analisados'}`;
 
-      const formatCell = (val) => {
+      const isHidden = (type) => hiddenMonthlyMethods.has(type);
+
+      const formatCell = (val, type) => {
+        if (isHidden(type)) {
+          return '<span class="text-slate-400/40 line-through select-none">Oculto</span>';
+        }
         if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
         const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
         return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
@@ -1940,17 +1962,35 @@
         `;
       } else {
         tbody.innerHTML = sortedMonths.map(m => {
-          sum0 += m.profit0x0;
-          sum1 += m.profit1x1;
-          sum2 += m.profit2x0;
-          sum22 += m.profit2x2;
-          sum30 += m.profit3x0;
-          sumG += m.greens;
-          sumR += m.reds;
+          const p0 = isHidden('0x0') ? 0 : m.profit0x0;
+          const p1 = isHidden('1x1') ? 0 : m.profit1x1;
+          const p2 = isHidden('2x0') ? 0 : m.profit2x0;
+          const p22 = isHidden('2x2') ? 0 : m.profit2x2;
+          const p30 = isHidden('3x0') ? 0 : m.profit3x0;
 
-          const combined = m.profit0x0 + m.profit1x1 + m.profit2x0 + m.profit2x2 + m.profit3x0;
-          const totalGames = m.greens + m.reds;
-          const wr = totalGames > 0 ? ((m.greens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+          const monthG = (isHidden('0x0') ? 0 : m.g0x0) +
+                         (isHidden('1x1') ? 0 : m.g1x1) +
+                         (isHidden('2x0') ? 0 : m.g2x0) +
+                         (isHidden('2x2') ? 0 : m.g2x2) +
+                         (isHidden('3x0') ? 0 : m.g3x0);
+
+          const monthR = (isHidden('0x0') ? 0 : m.r0x0) +
+                         (isHidden('1x1') ? 0 : m.r1x1) +
+                         (isHidden('2x0') ? 0 : m.r2x0) +
+                         (isHidden('2x2') ? 0 : m.r2x2) +
+                         (isHidden('3x0') ? 0 : m.r3x0);
+
+          sum0 += p0;
+          sum1 += p1;
+          sum2 += p2;
+          sum22 += p22;
+          sum30 += p30;
+          sumG += monthG;
+          sumR += monthR;
+
+          const combined = p0 + p1 + p2 + p22 + p30;
+          const totalGames = monthG + monthR;
+          const wr = totalGames > 0 ? ((monthG / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
           const combinedCls = combined > 0.001
             ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
             : (combined < -0.001 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-400 font-bold');
@@ -1965,13 +2005,13 @@
                   </span>
                 </div>
               </td>
-              <td class="py-3 px-3 text-right">${formatCell(m.profit0x0)}</td>
-              <td class="py-3 px-3 text-right">${formatCell(m.profit1x1)}</td>
-              <td class="py-3 px-3 text-right">${formatCell(m.profit2x0)}</td>
-              <td class="py-3 px-3 text-right">${formatCell(m.profit2x2)}</td>
-              <td class="py-3 px-3 text-right">${formatCell(m.profit3x0)}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit0x0, '0x0')}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit1x1, '1x1')}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit2x0, '2x0')}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit2x2, '2x2')}</td>
+              <td class="py-3 px-3 text-right">${formatCell(m.profit3x0, '3x0')}</td>
               <td class="py-3 px-3 text-center text-slate-600 dark:text-slate-300">
-                ${totalGames} <span class="text-xs text-slate-400">(${m.greens}G / ${m.reds}R)</span>
+                ${totalGames} <span class="text-xs text-slate-400">(${monthG}G / ${monthR}R)</span>
               </td>
               <td class="py-3 px-3 text-center text-slate-600 dark:text-slate-300">${wr}%</td>
               <td class="py-3 px-4 text-right ${combinedCls}">${formatCurrencyBR(combined)}</td>
@@ -1991,36 +2031,65 @@
       const f30 = document.getElementById('monthFoot3x0');
       const fTot = document.getElementById('monthFootTotal');
 
-      f0.textContent = formatCurrencyBR(sum0);
-      f1.textContent = formatCurrencyBR(sum1);
-      f2.textContent = formatCurrencyBR(sum2);
-      f22.textContent = formatCurrencyBR(sum22);
-      f30.textContent = formatCurrencyBR(sum30);
-      fTot.textContent = formatCurrencyBR(grandTotal);
+      const applyFooterMethodCell = (el, val, type) => {
+        if (isHidden(type)) {
+          el.textContent = 'Oculto';
+          el.className = 'py-3.5 px-3 text-right text-slate-400/40 line-through select-none';
+        } else {
+          el.textContent = formatCurrencyBR(val);
+          el.className = 'py-3.5 px-3 text-right';
+          applyProfitColor(el, val);
+        }
+      };
 
-      applyProfitColor(f0, sum0);
-      applyProfitColor(f1, sum1);
-      applyProfitColor(f2, sum2);
-      applyProfitColor(f22, sum22);
-      applyProfitColor(f30, sum30);
+      applyFooterMethodCell(f0, sum0, '0x0');
+      applyFooterMethodCell(f1, sum1, '1x1');
+      applyFooterMethodCell(f2, sum2, '2x0');
+      applyFooterMethodCell(f22, sum22, '2x2');
+      applyFooterMethodCell(f30, sum30, '3x0');
+
+      fTot.textContent = formatCurrencyBR(grandTotal);
       applyProfitColor(fTot, grandTotal);
 
       document.getElementById('monthFootRecord').textContent = `${grandGames} (${sumG}G / ${sumR}R)`;
       document.getElementById('monthFootWinrate').textContent = `${grandWr}%`;
     }
 
+    function toggleMonthlyMethod(htType) {
+      if (hiddenMonthlyMethods.has(htType)) {
+        hiddenMonthlyMethods.delete(htType);
+      } else {
+        hiddenMonthlyMethods.add(htType);
+      }
+
+      const isHidden = hiddenMonthlyMethods.has(htType);
+      const btn = document.getElementById(`monthToggleBtn${htType}`);
+      const icon = document.getElementById(`monthEyeIcon${htType}`);
+
+      if (btn) {
+        btn.classList.toggle('opacity-45', isHidden);
+        btn.classList.toggle('line-through', isHidden);
+      }
+      if (icon) {
+        icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+      }
+
+      recalculateAll();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // GRÁFICOS COMPARATIVOS (POR ODD E EVOLUÇÃO POR DATA)
+    // =========================================================================
     function setChartMode(mode) {
       chartMode = mode;
       const barBtn = document.getElementById('chartModeBarBtn');
       const lineBtn = document.getElementById('chartModeLineBtn');
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+      const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
 
-      if (mode === 'bar') {
-        barBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
-        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
-      } else {
-        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
-        barBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
-      }
+      barBtn.className = mode === 'bar' ? activeCls : inactiveCls;
+      lineBtn.className = mode === 'line' ? activeCls : inactiveCls;
       updateComparisonChart();
     }
 
@@ -2029,40 +2098,28 @@
       if (!ctx) return;
 
       const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
-      const tickColor = isDark ? '#94a3b8' : '#475569';
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.06)';
 
-      // União ordenada de todas as odds presentes nas 5 tabelas
-      const allOddsSet = new Set([
-        ...currentSummary0x0.map(r => r.odd.toFixed(2)),
-        ...currentSummary1x1.map(r => r.odd.toFixed(2)),
-        ...currentSummary2x0.map(r => r.odd.toFixed(2)),
-        ...currentSummary2x2.map(r => r.odd.toFixed(2)),
-        ...currentSummary3x0.map(r => r.odd.toFixed(2))
-      ]);
-      const sortedOddKeys = [...allOddsSet].sort((a, b) => parseFloat(a) - parseFloat(b));
-      const labels = sortedOddKeys.map(k => formatOddBR(parseFloat(k)));
+      const allCentsSet = new Set();
+      [currentSummary0x0, currentSummary1x1, currentSummary2x0, currentSummary2x2, currentSummary3x0].forEach(arr => {
+        arr.forEach(r => allCentsSet.add(Math.round(r.odd * 100)));
+      });
+      const sortedCents = [...allCentsSet].sort((a, b) => a - b);
+      const labels = sortedCents.map(c => formatOddBR(c / 100));
 
-      const map0 = new Map(currentSummary0x0.map(r => [r.odd.toFixed(2), r.profit]));
-      const map1 = new Map(currentSummary1x1.map(r => [r.odd.toFixed(2), r.profit]));
-      const map2 = new Map(currentSummary2x0.map(r => [r.odd.toFixed(2), r.profit]));
-      const map22 = new Map(currentSummary2x2.map(r => [r.odd.toFixed(2), r.profit]));
-      const map30 = new Map(currentSummary3x0.map(r => [r.odd.toFixed(2), r.profit]));
-
-      let d0 = sortedOddKeys.map(k => map0.get(k) || 0);
-      let d1 = sortedOddKeys.map(k => map1.get(k) || 0);
-      let d2 = sortedOddKeys.map(k => map2.get(k) || 0);
-      let d22 = sortedOddKeys.map(k => map22.get(k) || 0);
-      let d30 = sortedOddKeys.map(k => map30.get(k) || 0);
-
-      if (chartMode === 'line') {
-        let acc0 = 0, acc1 = 0, acc2 = 0, acc22 = 0, acc30 = 0;
-        d0 = d0.map(v => (acc0 += v));
-        d1 = d1.map(v => (acc1 += v));
-        d2 = d2.map(v => (acc2 += v));
-        d22 = d22.map(v => (acc22 += v));
-        d30 = d30.map(v => (acc30 += v));
-      }
+      const buildSeries = (summaryArr) => {
+        const map = new Map(summaryArr.map(r => [Math.round(r.odd * 100), r.profit]));
+        let acc = 0;
+        return sortedCents.map(c => {
+          const val = map.has(c) ? map.get(c) : 0;
+          if (chartMode === 'line') {
+            acc += val;
+            return acc;
+          }
+          return val;
+        });
+      };
 
       if (comparisonChart) comparisonChart.destroy();
 
@@ -2072,48 +2129,48 @@
           labels,
           datasets: [
             {
-              label: 'Jogos 0x0 (R$)',
-              data: d0,
+              label: 'Jogos 0x0',
+              data: buildSeries(currentSummary0x0),
               backgroundColor: 'rgba(14, 165, 233, 0.75)',
               borderColor: '#0ea5e9',
               borderWidth: 2,
-              borderRadius: 6,
+              borderRadius: 4,
               tension: 0.3
             },
             {
-              label: 'Jogos 1x1 (R$)',
-              data: d1,
+              label: 'Jogos 1x1',
+              data: buildSeries(currentSummary1x1),
               backgroundColor: 'rgba(168, 85, 247, 0.75)',
               borderColor: '#a855f7',
               borderWidth: 2,
-              borderRadius: 6,
+              borderRadius: 4,
               tension: 0.3
             },
             {
-              label: 'Jogos 2x0 (R$)',
-              data: d2,
+              label: 'Jogos 2x0',
+              data: buildSeries(currentSummary2x0),
               backgroundColor: 'rgba(245, 158, 11, 0.75)',
               borderColor: '#f59e0b',
               borderWidth: 2,
-              borderRadius: 6,
+              borderRadius: 4,
               tension: 0.3
             },
             {
-              label: 'Jogos 2x2 (R$)',
-              data: d22,
+              label: 'Jogos 2x2',
+              data: buildSeries(currentSummary2x2),
               backgroundColor: 'rgba(45, 212, 191, 0.75)',
               borderColor: '#2dd4bf',
               borderWidth: 2,
-              borderRadius: 6,
+              borderRadius: 4,
               tension: 0.3
             },
             {
-              label: 'Jogos 3x0 (R$)',
-              data: d30,
+              label: 'Jogos 3x0',
+              data: buildSeries(currentSummary3x0),
               backgroundColor: 'rgba(244, 63, 94, 0.75)',
               borderColor: '#f43f5e',
               borderWidth: 2,
-              borderRadius: 6,
+              borderRadius: 4,
               tension: 0.3
             }
           ]
@@ -2123,25 +2180,27 @@
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: tickColor, font: { family: 'Inter', size: 12 } } },
+            legend: {
+              labels: { color: textColor, font: { family: 'Inter', size: 12 } }
+            },
             tooltip: {
               callbacks: {
-                label: (item) => `${item.dataset.label}: ${formatCurrencyBR(item.parsed.y)}`
+                label: (context) => `${context.dataset.label}: ${formatCurrencyBR(context.parsed.y)}`
               }
             }
           },
           scales: {
             x: {
-              grid: { display: false },
-              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 } }
+              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { color: gridColor }
             },
             y: {
-              grid: { color: gridColor },
               ticks: {
-                color: tickColor,
+                color: textColor,
                 font: { family: 'JetBrains Mono', size: 11 },
-                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR')
-              }
+                callback: (val) => formatCurrencyBR(val)
+              },
+              grid: { color: gridColor }
             }
           }
         }
@@ -2150,16 +2209,13 @@
 
     function setEvolutionMode(mode) {
       evolutionMode = mode;
-      const lineBtn = document.getElementById('evoModeLineBtn');
-      const dailyBtn = document.getElementById('evoModeDailyBtn');
+      const cumBtn = document.getElementById('evoModeLineBtn');
+      const dayBtn = document.getElementById('evoModeDailyBtn');
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+      const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
 
-      if (mode === 'cumulative') {
-        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
-        dailyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
-      } else {
-        dailyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
-        lineBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
-      }
+      cumBtn.className = mode === 'cumulative' ? activeCls : inactiveCls;
+      dayBtn.className = mode === 'daily' ? activeCls : inactiveCls;
       recalculateAll();
     }
 
@@ -2168,8 +2224,8 @@
       if (!ctx) return;
 
       const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
-      const tickColor = isDark ? '#94a3b8' : '#475569';
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.06)';
 
       const dayMap = new Map();
 
@@ -2179,43 +2235,31 @@
         const oddCents = Math.round(m.oddFt * 100);
         if (oddCents < Math.round(r.min * 100) || oddCents > Math.round(r.max * 100)) return;
 
-        const { key, label } = parseDateSortKeyAndLabel(m.date);
-        if (!dayMap.has(key)) {
-          dayMap.set(key, {
-            key,
-            label,
-            p0: 0, p1: 0, p2: 0, p22: 0, p30: 0,
-            g0: 0, r0: 0,
-            g1: 0, r1: 0,
-            g2: 0, r2: 0,
-            g22: 0, r22: 0,
-            g30: 0, r30: 0,
-            gamesList: []
+        const dayInfo = parseDateSortKeyAndLabel(m.date);
+        if (!dayMap.has(dayInfo.key)) {
+          dayMap.set(dayInfo.key, {
+            key: dayInfo.key,
+            label: dayInfo.label,
+            p0: 0, g0: 0, r0: 0,
+            p1: 0, g1: 0, r1: 0,
+            p2: 0, g2: 0, r2: 0,
+            p22: 0, g22: 0, r22: 0,
+            p30: 0, g30: 0, r30: 0,
+            matches: []
           });
         }
 
-        const d = dayMap.get(key);
+        const bucket = dayMap.get(dayInfo.key);
         const green = isMatchGreen(m, rule);
         const delta = green ? stake * (m.oddFt - 1) : -stake;
 
-        if (m.htType === '0x0') {
-          d.p0 += delta;
-          if (green) d.g0++; else d.r0++;
-        } else if (m.htType === '1x1') {
-          d.p1 += delta;
-          if (green) d.g1++; else d.r1++;
-        } else if (m.htType === '2x0') {
-          d.p2 += delta;
-          if (green) d.g2++; else d.r2++;
-        } else if (m.htType === '2x2') {
-          d.p22 += delta;
-          if (green) d.g22++; else d.r22++;
-        } else if (m.htType === '3x0') {
-          d.p30 += delta;
-          if (green) d.g30++; else d.r30++;
-        }
+        if (m.htType === '0x0') { bucket.p0 += delta; if (green) bucket.g0++; else bucket.r0++; }
+        else if (m.htType === '1x1') { bucket.p1 += delta; if (green) bucket.g1++; else bucket.r1++; }
+        else if (m.htType === '2x0') { bucket.p2 += delta; if (green) bucket.g2++; else bucket.r2++; }
+        else if (m.htType === '2x2') { bucket.p22 += delta; if (green) bucket.g22++; else bucket.r22++; }
+        else if (m.htType === '3x0') { bucket.p30 += delta; if (green) bucket.g30++; else bucket.r30++; }
 
-        d.gamesList.push({
+        bucket.matches.push({
           htType: m.htType,
           home: m.home,
           away: m.away,
@@ -2230,26 +2274,26 @@
       const sortedDays = [...dayMap.values()].sort((a, b) => a.key.localeCompare(b.key));
       const labels = sortedDays.map(d => d.label);
 
-      let series0 = sortedDays.map(d => d.p0);
-      let series1 = sortedDays.map(d => d.p1);
-      let series2 = sortedDays.map(d => d.p2);
-      let series22 = sortedDays.map(d => d.p22);
-      let series30 = sortedDays.map(d => d.p30);
-      let seriesTotal = sortedDays.map(d => d.p0 + d.p1 + d.p2 + d.p22 + d.p30);
+      let acc0 = 0, acc1 = 0, acc2 = 0, acc22 = 0, acc30 = 0, accAll = 0;
+      const s0 = [], s1 = [], s2 = [], s22 = [], s30 = [], sAll = [];
 
-      if (evolutionMode === 'cumulative') {
-        let a0 = 0, a1 = 0, a2 = 0, a22 = 0, a30 = 0, aTot = 0;
-        series0 = series0.map(v => (a0 += v));
-        series1 = series1.map(v => (a1 += v));
-        series2 = series2.map(v => (a2 += v));
-        series22 = series22.map(v => (a22 += v));
-        series30 = series30.map(v => (a30 += v));
-        seriesTotal = seriesTotal.map(v => (aTot += v));
-      }
-
-      if (evolutionChart) evolutionChart.destroy();
+      sortedDays.forEach(d => {
+        const dayTotal = d.p0 + d.p1 + d.p2 + d.p22 + d.p30;
+        if (evolutionMode === 'cumulative') {
+          acc0 += d.p0;
+          acc1 += d.p1;
+          acc2 += d.p2;
+          acc22 += d.p22;
+          acc30 += d.p30;
+          accAll += dayTotal;
+          s0.push(acc0); s1.push(acc1); s2.push(acc2); s22.push(acc22); s30.push(acc30); sAll.push(accAll);
+        } else {
+          s0.push(d.p0); s1.push(d.p1); s2.push(d.p2); s22.push(d.p22); s30.push(d.p30); sAll.push(dayTotal);
+        }
+      });
 
       const chartType = evolutionMode === 'cumulative' ? 'line' : 'bar';
+      if (evolutionChart) evolutionChart.destroy();
 
       evolutionChart = new Chart(ctx, {
         type: chartType,
@@ -2258,62 +2302,56 @@
           datasets: [
             {
               label: 'Evolução 0x0 (R$)',
-              data: series0,
+              data: s0,
               borderColor: '#0ea5e9',
-              backgroundColor: 'rgba(14, 165, 233, 0.18)',
+              backgroundColor: 'rgba(14, 165, 233, 0.25)',
               borderWidth: 2,
               pointRadius: 3.5,
-              pointHoverRadius: 6,
               tension: 0.25
             },
             {
               label: 'Evolução 1x1 (R$)',
-              data: series1,
+              data: s1,
               borderColor: '#a855f7',
-              backgroundColor: 'rgba(168, 85, 247, 0.18)',
+              backgroundColor: 'rgba(168, 85, 247, 0.25)',
               borderWidth: 2,
               pointRadius: 3.5,
-              pointHoverRadius: 6,
               tension: 0.25
             },
             {
               label: 'Evolução 2x0 (R$)',
-              data: series2,
+              data: s2,
               borderColor: '#f59e0b',
-              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              backgroundColor: 'rgba(245, 158, 11, 0.25)',
               borderWidth: 2,
               pointRadius: 3.5,
-              pointHoverRadius: 6,
               tension: 0.25
             },
             {
               label: 'Evolução 2x2 (R$)',
-              data: series22,
+              data: s22,
               borderColor: '#2dd4bf',
-              backgroundColor: 'rgba(45, 212, 191, 0.18)',
+              backgroundColor: 'rgba(45, 212, 191, 0.25)',
               borderWidth: 2,
               pointRadius: 3.5,
-              pointHoverRadius: 6,
               tension: 0.25
             },
             {
               label: 'Evolução 3x0 (R$)',
-              data: series30,
+              data: s30,
               borderColor: '#f43f5e',
-              backgroundColor: 'rgba(244, 63, 94, 0.18)',
+              backgroundColor: 'rgba(244, 63, 94, 0.25)',
               borderWidth: 2,
               pointRadius: 3.5,
-              pointHoverRadius: 6,
               tension: 0.25
             },
             {
               label: 'Combinado Total (R$)',
-              data: seriesTotal,
+              data: sAll,
               borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.16)',
-              borderWidth: 2.5,
+              backgroundColor: 'rgba(16, 185, 129, 0.25)',
+              borderWidth: 3,
               pointRadius: 4,
-              pointHoverRadius: 6,
               tension: 0.25
             }
           ]
@@ -2323,56 +2361,27 @@
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: tickColor, font: { family: 'Inter', size: 12 } } },
+            legend: {
+              labels: { color: textColor, font: { family: 'Inter', size: 12 } }
+            },
             tooltip: {
               callbacks: {
-                afterTitle: (items) => {
-                  if (!items || !items.length) return '';
-                  const idx = items[0].dataIndex;
-                  const dayObj = sortedDays[idx];
-                  if (!dayObj) return '';
-
-                  const chart = items[0].chart;
-                  const v0 = chart.isDatasetVisible(0);
-                  const v1 = chart.isDatasetVisible(1);
-                  const v2 = chart.isDatasetVisible(2);
-                  const v22 = chart.isDatasetVisible(3);
-                  const v30 = chart.isDatasetVisible(4);
-                  const vTot = chart.isDatasetVisible(5);
-
-                  const parts = [];
-                  if (vTot || v0) parts.push(`0x0: ${dayObj.g0}G/${dayObj.r0}R`);
-                  if (vTot || v1) parts.push(`1x1: ${dayObj.g1}G/${dayObj.r1}R`);
-                  if (vTot || v2) parts.push(`2x0: ${dayObj.g2}G/${dayObj.r2}R`);
-                  if (vTot || v22) parts.push(`2x2: ${dayObj.g22}G/${dayObj.r22}R`);
-                  if (vTot || v30) parts.push(`3x0: ${dayObj.g30}G/${dayObj.r30}R`);
-                  return parts.join(' | ');
-                },
-                label: (item) => `${item.dataset.label}: ${formatCurrencyBR(item.parsed.y)}`,
                 afterBody: (items) => {
                   if (!items || !items.length) return [];
                   const idx = items[0].dataIndex;
                   const dayObj = sortedDays[idx];
-                  if (!dayObj || !dayObj.gamesList.length) return [];
+                  if (!dayObj) return [];
 
-                  const chart = items[0].chart;
-                  const v0 = chart.isDatasetVisible(0);
-                  const v1 = chart.isDatasetVisible(1);
-                  const v2 = chart.isDatasetVisible(2);
-                  const v22 = chart.isDatasetVisible(3);
-                  const v30 = chart.isDatasetVisible(4);
-                  const vTot = chart.isDatasetVisible(5);
+                  const visibleSet = new Set(items.map(it => it.dataset.label));
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = [];
+                  if (showAll || visibleSet.has('Evolução 0x0 (R$)')) activeTypes.push('0x0');
+                  if (showAll || visibleSet.has('Evolução 1x1 (R$)')) activeTypes.push('1x1');
+                  if (showAll || visibleSet.has('Evolução 2x0 (R$)')) activeTypes.push('2x0');
+                  if (showAll || visibleSet.has('Evolução 2x2 (R$)')) activeTypes.push('2x2');
+                  if (showAll || visibleSet.has('Evolução 3x0 (R$)')) activeTypes.push('3x0');
 
-                  const filteredGames = dayObj.gamesList.filter(g => {
-                    if (vTot) return true;
-                    if (g.htType === '0x0' && v0) return true;
-                    if (g.htType === '1x1' && v1) return true;
-                    if (g.htType === '2x0' && v2) return true;
-                    if (g.htType === '2x2' && v22) return true;
-                    if (g.htType === '3x0' && v30) return true;
-                    return false;
-                  });
-
+                  const filteredGames = dayObj.matches.filter(g => activeTypes.includes(g.htType));
                   if (!filteredGames.length) return [];
 
                   const lines = ['', 'Partidas do dia:'];
@@ -2382,7 +2391,7 @@
                     lines.push(`${icon} [${g.htType}→${g.ftHome}x${g.ftAway}] ${g.home} x ${g.away} (@${formatOddBR(g.oddFt)}): ${sign}${formatCurrencyBR(g.delta)}`);
                   });
                   if (filteredGames.length > 12) {
-                    lines.push(`... e mais ${filteredGames.length - 12} jogo(s)`);
+                    lines.push(`... +${filteredGames.length - 12} jogos`);
                   }
                   return lines;
                 }
@@ -2391,16 +2400,16 @@
           },
           scales: {
             x: {
-              grid: { display: false },
-              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 } }
+              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { color: gridColor }
             },
             y: {
-              grid: { color: gridColor },
               ticks: {
-                color: tickColor,
+                color: textColor,
                 font: { family: 'JetBrains Mono', size: 11 },
-                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR')
-              }
+                callback: (val) => formatCurrencyBR(val)
+              },
+              grid: { color: gridColor }
             }
           }
         }
@@ -2408,12 +2417,9 @@
     }
 
     // =========================================================================
-    // MODAL DE DETALHES DOS JOGOS POR ODD
+    // MODAIS DE INSPEÇÃO DE JOGOS E IMPORTAÇÃO
     // =========================================================================
     function openMatchesModal(htType, oddValue) {
-      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 0);
-      const rule = document.getElementById('resultRuleSelect').value;
-
       const summaryMap = {
         '0x0': currentSummary0x0,
         '1x1': currentSummary1x1,
@@ -2421,50 +2427,44 @@
         '2x2': currentSummary2x2,
         '3x0': currentSummary3x0
       };
-      const summaryList = summaryMap[htType] || [];
+      const targetCents = Math.round(oddValue * 100);
+      const row = (summaryMap[htType] || []).find(r => Math.round(r.odd * 100) === targetCents);
+      if (!row) return;
 
-      const entry = summaryList.find(r => Math.abs(r.odd - oddValue) < 0.001);
-      if (!entry) return;
+      const stake = Math.max(0, parseFloat(document.getElementById('stakeInput').value) || 0);
+      const rule = document.getElementById('resultRuleSelect').value;
 
-      const badge = document.getElementById('modalScoreBadge');
-      badge.textContent = `${htType} HT`;
-      const badgeStyles = {
-        '0x0': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/15 text-sky-400',
-        '1x1': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-500/15 text-purple-400',
-        '2x0': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/15 text-amber-400',
-        '2x2': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-teal-500/15 text-teal-400',
-        '3x0': 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-500/15 text-rose-400'
-      };
-      badge.className = badgeStyles[htType] || badgeStyles['0x0'];
-
-      document.getElementById('modalTitle').textContent = `Jogos na Odd ${formatOddBR(entry.odd)}`;
-      document.getElementById('modalSubtitle').textContent = `${entry.games} partida(s) encontrada(s) com placar ${htType} no intervalo`;
+      document.getElementById('modalScoreBadge').textContent = `${htType} HT`;
+      document.getElementById('modalTitle').textContent = `Jogos na Odd ${formatOddBR(row.odd)}`;
+      document.getElementById('modalSubtitle').textContent =
+        `${row.games} partida(s) encontrada(s) • ${row.greens} Green(s) e ${row.reds} Red(s)`;
 
       const tbody = document.getElementById('modalMatchesBody');
-      tbody.innerHTML = entry.matches.map(m => {
+      tbody.innerHTML = row.matches.map(m => {
         const green = isMatchGreen(m, rule);
         const profit = green ? stake * (m.oddFt - 1) : -stake;
         const statusBadge = green
           ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-500">GREEN</span>'
           : '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-500">RED</span>';
+        const profitCls = green ? 'text-emerald-500 font-bold' : 'text-rose-500 font-bold';
 
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(m.date)} ${escapeHtml(m.time)}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300">${escapeHtml(m.league)}</td>
-            <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(m.home)} <span class="text-slate-400 font-normal">x</span> ${escapeHtml(m.away)}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(m.date)} ${escapeHtml(m.time)}</td>
+            <td class="py-2.5 px-3 text-xs font-medium">${escapeHtml(m.league)}</td>
+            <td class="py-2.5 px-3 font-semibold">${escapeHtml(m.home)} <span class="text-slate-400 font-normal">x</span> ${escapeHtml(m.away)}</td>
             <td class="py-2.5 px-3 text-center font-mono">${m.htHome}x${m.htAway}</td>
-            <td class="py-2.5 px-3 text-center font-mono font-semibold">${m.ftHome}x${m.ftAway}</td>
-            <td class="py-2.5 px-3 text-center font-mono font-bold ${m.goals2T >= 1 ? 'text-emerald-500' : 'text-rose-500'}">${m.goals2T}</td>
+            <td class="py-2.5 px-3 text-center font-mono font-bold">${m.ftHome}x${m.ftAway}</td>
+            <td class="py-2.5 px-3 text-center font-mono">${m.goals2T}</td>
             <td class="py-2.5 px-3 text-center font-mono">${formatOddBR(m.oddFt)}</td>
             <td class="py-2.5 px-3 text-center">${statusBadge}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold ${green ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(profit)}</td>
+            <td class="py-2.5 px-3 text-right font-mono ${profitCls}">${formatCurrencyBR(profit)}</td>
           </tr>
         `;
       }).join('');
 
       document.getElementById('modalFooterSummary').textContent =
-        `Resumo Odd ${formatOddBR(entry.odd)}: ${entry.greens}G / ${entry.reds}R • Saldo: ${formatCurrencyBR(entry.profit)}`;
+        `Saldo na Odd ${formatOddBR(row.odd)}: ${formatCurrencyBR(row.profit)}`;
 
       const modal = document.getElementById('matchesModal');
       modal.classList.remove('hidden');
@@ -2477,81 +2477,11 @@
       modal.classList.remove('flex');
     }
 
-    // =========================================================================
-    // MODAL DE DETALHAMENTO DIÁRIO POR MÊS
-    // =========================================================================
-    function openDailyMonthModal(monthKey) {
-      const monthBucket = currentMonthlyBuckets.get(monthKey);
-      if (!monthBucket) return;
-
-      const sortedDays = [...monthBucket.daysMap.values()].sort((a, b) => a.key.localeCompare(b.key));
-      document.getElementById('dailyModalTitle').textContent = `Lucro Diário — ${monthBucket.label}`;
-      document.getElementById('dailyModalDaysBadge').textContent = `${sortedDays.length} ${sortedDays.length === 1 ? 'dia' : 'dias'}`;
-
-      const formatCell = (val) => {
-        if (Math.abs(val) < 0.001) return '<span class="text-slate-400">R$ 0,00</span>';
-        const cls = val > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold';
-        return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
-      };
-
-      let runningMonthTotal = 0;
-      const tbody = document.getElementById('dailyModalTableBody');
-
-      tbody.innerHTML = sortedDays.map(d => {
-        const dayTotal = d.profit0x0 + d.profit1x1 + d.profit2x0 + d.profit2x2 + d.profit3x0;
-        runningMonthTotal += dayTotal;
-        const totalGames = d.greens + d.reds;
-        const wr = totalGames > 0 ? ((d.greens / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
-
-        const dayCls = dayTotal > 0.001
-          ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
-          : (dayTotal < -0.001 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-400 font-bold');
-
-        const accCls = runningMonthTotal > 0.001
-          ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-          : (runningMonthTotal < -0.001 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400');
-
-        return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-            <td class="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">${escapeHtml(d.label)}</td>
-            <td class="py-2.5 px-3 text-right">${formatCell(d.profit0x0)}</td>
-            <td class="py-2.5 px-3 text-right">${formatCell(d.profit1x1)}</td>
-            <td class="py-2.5 px-3 text-right">${formatCell(d.profit2x0)}</td>
-            <td class="py-2.5 px-3 text-right">${formatCell(d.profit2x2)}</td>
-            <td class="py-2.5 px-3 text-right">${formatCell(d.profit3x0)}</td>
-            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">
-              ${totalGames} <span class="text-xs text-slate-400">(${d.greens}G/${d.reds}R)</span>
-            </td>
-            <td class="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">${wr}%</td>
-            <td class="py-2.5 px-3 text-right ${dayCls}">${formatCurrencyBR(dayTotal)}</td>
-            <td class="py-2.5 px-4 text-right ${accCls}">${formatCurrencyBR(runningMonthTotal)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const monthTotal = monthBucket.profit0x0 + monthBucket.profit1x1 + monthBucket.profit2x0 + monthBucket.profit2x2 + monthBucket.profit3x0;
-      document.getElementById('dailyModalFooterSummary').textContent =
-        `Resumo ${monthBucket.label}: ${monthBucket.greens}G / ${monthBucket.reds}R • Saldo do Mês: ${formatCurrencyBR(monthTotal)}`;
-
-      const modal = document.getElementById('dailyMonthModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeDailyMonthModal() {
-      const modal = document.getElementById('dailyMonthModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // =========================================================================
-    // MODAL DE IMPORTAÇÃO MANUAL (ARQUIVO EXCEL/CSV OU COLAR TEXTO)
-    // =========================================================================
     function openImportModal() {
       const modal = document.getElementById('importModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      lucide.createIcons();
     }
 
     function closeImportModal() {
