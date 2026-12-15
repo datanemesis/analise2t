@@ -1237,60 +1237,65 @@
       };
     }
 
+    const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
+    const SUPABASE_ANON_KEY = 'COLOQUE_AQUI_SUA_PUBLISHABLE_KEY';
+
     async function fetchFromGoogleSheets(silent = false) {
-      const url = document.getElementById('sheetUrlInput').value.trim();
-      const { sheetId, gid } = extractSheetParams(url);
-
-      if (!sheetId) {
-        if (!silent) showToast('Link do Google Sheets inválido. Verifique o endereço.', 'error');
-        return;
-      }
-
       setSyncLoading(true);
-      updateDataSourceBadge('loading', 'Sincronizando Sheets...');
+      updateDataSourceBadge('loading', 'Sincronizando Supabase...');
 
       try {
-        // Tentativa 1: JSONP via Google Visualization API (bypassa CORS)
-        const matrix = await tryFetchViaGvizJsonp(sheetId, gid);
-        if (matrix && matrix.length > 1) {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc`, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+
+        if (!response.ok) throw new Error('Erro na API');
+
+        const matches = await response.json();
+
+        if (matches.length > 0) {
+          const header = ['Liga', 'Data / Horário', 'Time Casa', 'Time Visitante', 'Placar HT Casa', 'Placar HT Visitante', 'Placar FT Casa', 'Placar FT Visitante', 'Total Gols HT', 'Total Gols FT', 'GOLS 2 T', 'Resultado FT', 'Green HT', 'Green FT', 'ODD HT', 'ODD FT'];
+          const matrix = [
+            header,
+            ...matches.map(m => [
+              m.liga || '',
+              m.data_hora || '',
+              m.time_casa || '',
+              m.time_visitante || '',
+              m.placar_ht_casa ?? '',
+              m.placar_ht_visitante ?? '',
+              m.placar_ft_casa ?? '',
+              m.placar_ft_visitante ?? '',
+              m.total_gols_ht ?? '',
+              m.total_gols_ft ?? '',
+              m.gols_2t || '',
+              m.resultado_ft || '',
+              m.green_ht || '',
+              m.green_ft || '',
+              m.odd_ht || '',
+              m.odd_ft || ''
+            ])
+          ];
+
           const count = parseMatrixData(matrix);
-          if (count > 0) {
-            document.getElementById('privateSheetAlert').classList.add('hidden');
-            updateDataSourceBadge('live', `Google Sheets Ao Vivo (${count} jogos)`);
-            if (!silent) showToast(`Planilha sincronizada! ${count} jogos 0x0/1x1/2x0/2x2/3x0 carregados.`, 'success');
-            setSyncLoading(false);
-            return;
-          }
+          const alertEl = document.getElementById('privateSheetAlert');
+          if (alertEl) alertEl.classList.add('hidden');
+          updateDataSourceBadge('live', `Supabase (${count} jogos)`);
+          if (!silent) showToast(`Dados carregados do Supabase! ${count} jogos.`, 'success');
+        } else {
+          updateDataSourceBadge('demo', 'Nenhum jogo no Supabase');
+          if (!silent) showToast('Nenhum jogo encontrado no Supabase.', 'info');
         }
       } catch (err) {
-        // Segue para tentativa CSV
-      }
-
-      try {
-        // Tentativa 2: Endpoint CSV público
-        const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
-        const response = await fetch(csvUrl);
-        if (response.ok) {
-          const csvText = await response.text();
-          const count = parseTabularData(csvText);
-          if (count > 0) {
-            document.getElementById('privateSheetAlert').classList.add('hidden');
-            updateDataSourceBadge('live', `Google Sheets Ao Vivo (${count} jogos)`);
-            if (!silent) showToast(`Planilha sincronizada! ${count} jogos carregados.`, 'success');
-            setSyncLoading(false);
-            return;
-          }
-        }
-      } catch (err) {
-        // Falha esperada se a planilha estiver privada
+        console.error(err);
+        updateDataSourceBadge('demo', 'Erro ao carregar Supabase');
+        if (!silent) showToast('Erro ao buscar dados do Supabase.', 'error');
       }
 
       setSyncLoading(false);
-      document.getElementById('privateSheetAlert').classList.remove('hidden');
-      updateDataSourceBadge('demo', `Modo Demonstração (${allParsedMatches.length} jogos)`);
-      if (!silent) {
-        showToast('Planilha privada ou inacessível. Compartilhe como "Qualquer pessoa com o link" ou importe o arquivo.', 'error');
-      }
     }
 
     function tryFetchViaGvizJsonp(sheetId, gid) {
