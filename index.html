@@ -1245,16 +1245,24 @@
       updateDataSourceBadge('loading', 'Sincronizando Supabase...');
 
       try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc`, {
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-          }
-        });
-
-        if (!response.ok) throw new Error('Erro na API');
-
-        const matches = await response.json();
+        // Paginação para pegar todos os jogos (Supabase limita a 1000 por request)
+        let matches = [];
+        let from = 0;
+        const pageSize = 1000;
+        while (true) {
+          const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc&offset=${from}&limit=${pageSize}`, {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Range': `${from}-${from + pageSize - 1}`
+            }
+          });
+          if (!response.ok) throw new Error('Erro na API');
+          const page = await response.json();
+          matches = matches.concat(page);
+          if (page.length < pageSize) break;
+          from += pageSize;
+        }
 
         if (matches.length > 0) {
           const header = ['Liga', 'Data / Horário', 'Time Casa', 'Time Visitante', 'Placar HT Casa', 'Placar HT Visitante', 'Placar FT Casa', 'Placar FT Visitante', 'Total Gols HT', 'Total Gols FT', 'GOLS 2 T', 'Resultado FT', 'Green HT', 'Green FT', 'ODD HT', 'ODD FT'];
