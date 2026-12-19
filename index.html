@@ -838,15 +838,28 @@
       updateDataSourceBadge('loading', 'Sincronizando Supabase...');
 
       try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc`, {
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-          }
-        });
+        const pageSize = 1000;
+        let offset = 0;
+        let matches = [];
 
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const matches = await response.json();
+        while (true) {
+          const response = await fetch(
+            `${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc&limit=${pageSize}&offset=${offset}`,
+            {
+              headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+              }
+            }
+          );
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const batch = await response.json();
+          matches = matches.concat(batch);
+
+          if (batch.length < pageSize) break;
+          offset += pageSize;
+        }
 
         const parsed = [];
         let totalRowsRead = 0;
