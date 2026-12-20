@@ -789,7 +789,7 @@
 
   <!-- Modal: Detalhamento Dia a Dia do Mês -->
   <div id="dailyMonthModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-6xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[96vw] xl:max-w-[1440px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h3 id="dailyModalTitle" class="text-base font-bold">Lucro Dia a Dia</h3>
@@ -805,17 +805,17 @@
         <table class="w-full text-xs sm:text-sm text-left border-collapse whitespace-nowrap">
           <thead>
             <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500 dark:text-slate-400">
-              <th class="py-3 px-4">Data</th>
-              <th class="py-3 px-3 text-right text-sky-400">0x0</th>
-              <th class="py-3 px-3 text-right text-indigo-400">0x1</th>
-              <th class="py-3 px-3 text-right text-purple-400">1x1</th>
-              <th class="py-3 px-3 text-right text-amber-400">2x0</th>
-              <th class="py-3 px-3 text-right text-teal-400">2x2</th>
-              <th class="py-3 px-3 text-right text-rose-400">3x0</th>
-              <th class="py-3 px-3 text-center">Entradas</th>
-              <th class="py-3 px-3 text-center">Acerto</th>
-              <th class="py-3 px-3 text-right text-emerald-400">Lucro Dia</th>
-              <th class="py-3 px-4 text-right text-emerald-300">Acumulado</th>
+              <th class="py-3 px-3">Data</th>
+              <th class="py-3 px-2.5 text-right text-sky-400">0x0</th>
+              <th class="py-3 px-2.5 text-right text-indigo-400">0x1</th>
+              <th class="py-3 px-2.5 text-right text-purple-400">1x1</th>
+              <th class="py-3 px-2.5 text-right text-amber-400">2x0</th>
+              <th class="py-3 px-2.5 text-right text-teal-400">2x2</th>
+              <th class="py-3 px-2.5 text-right text-rose-400">3x0</th>
+              <th class="py-3 px-2.5 text-center">Entradas</th>
+              <th class="py-3 px-2.5 text-center">Acerto</th>
+              <th class="py-3 px-2.5 text-right text-emerald-400">Lucro Dia</th>
+              <th class="py-3 px-3 text-right text-emerald-300">Acumulado</th>
             </tr>
           </thead>
           <tbody id="dailyModalTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums"></tbody>
@@ -1769,12 +1769,12 @@
         const wr = games > 0 ? ((dayG / games) * 100).toFixed(1).replace('.', ',') : '0,0';
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-            <td class="py-2.5 px-4 font-semibold">${escapeHtml(d.label)} <span class="text-[11px] text-slate-400">(${escapeHtml(d.fullDate)})</span></td>
-            ${SCORE_TYPES.map(t => `<td class="py-2.5 px-3 text-right">${formatDayCell(d[`p${t}`], t)}</td>`).join('')}
-            <td class="py-2.5 px-3 text-center">${games} <span class="text-xs text-slate-400">(${dayG}G/${dayR}R)</span></td>
-            <td class="py-2.5 px-3 text-center">${wr}%</td>
-            <td class="py-2.5 px-3 text-right font-bold ${dayTotal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(dayTotal)}</td>
-            <td class="py-2.5 px-4 text-right font-extrabold ${runningAcc >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(runningAcc)}</td>
+            <td class="py-2.5 px-3 font-semibold">${escapeHtml(d.label)}</td>
+            ${SCORE_TYPES.map(t => `<td class="py-2.5 px-2.5 text-right">${formatDayCell(d[`p${t}`], t)}</td>`).join('')}
+            <td class="py-2.5 px-2.5 text-center">${games} <span class="text-xs text-slate-400">(${dayG}G/${dayR}R)</span></td>
+            <td class="py-2.5 px-2.5 text-center">${wr}%</td>
+            <td class="py-2.5 px-2.5 text-right font-bold ${dayTotal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(dayTotal)}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold ${runningAcc >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(runningAcc)}</td>
           </tr>
         `;
       }).join('');
