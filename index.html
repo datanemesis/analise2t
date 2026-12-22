@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Analisador de Odds — 0x0, 0x1, 1x1, 2x0, 2x2 e 3x0 (HT/FT)</title>
+  <title>Analisador de Odds — 0x0, 0x1, 1x1, 2x0, 2x1, 2x2 e 3x0 (HT/FT)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -37,6 +37,7 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
@@ -57,7 +58,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
-            Analisador de Odds <span class="text-emerald-500">0x0, 0x1, 1x1, 2x0, 2x2 &amp; 3x0</span>
+            Analisador de Odds <span class="text-emerald-500">0x0, 0x1, 1x1, 2x0, 2x1, 2x2 &amp; 3x0</span>
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
             Automação HT/FT • Sincronização direta com Supabase
@@ -66,11 +67,13 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Badge de status da fonte -->
         <div id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
           <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
           <span>Carregando...</span>
         </div>
 
+        <!-- Link OVER HT -->
         <a
           href="https://datanemesis.github.io/overht/"
           target="_blank"
@@ -81,6 +84,7 @@
           <span>OVER HT</span>
         </a>
 
+        <!-- Botão Exportar CSV -->
         <button
           onclick="exportSummaryCSV()"
           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 transition cursor-pointer"
@@ -89,6 +93,7 @@
           <span>Exportar CSV</span>
         </button>
 
+        <!-- Botão Atualizar Dados -->
         <button
           id="syncBtn"
           onclick="fetchFromSupabase(false)"
@@ -104,7 +109,7 @@
   <!-- Conteúdo Principal -->
   <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-6">
 
-    <!-- Alerta de Erro -->
+    <!-- Alerta de Erro (se houver) -->
     <div id="privateSheetAlert" class="hidden p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm flex items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
@@ -180,7 +185,10 @@
 
     <!-- Cards de Resumo (KPIs) -->
     <section class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <!-- Linha 1: Cards Individuais dos 7 Placares HT -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+
+        <!-- KPI 0x0 -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -205,6 +213,7 @@
           </div>
         </div>
 
+        <!-- KPI 0x1 -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -229,6 +238,7 @@
           </div>
         </div>
 
+        <!-- KPI 1x1 -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -253,6 +263,7 @@
           </div>
         </div>
 
+        <!-- KPI 2x0 -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -277,6 +288,32 @@
           </div>
         </div>
 
+        <!-- KPI 2x1 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 2x1</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-orange-500/10 text-orange-400 border border-orange-500/20">HT 2x1</span>
+            </div>
+            <div id="kpiProfit2x1" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord2x1">0G • 0R (0)</span>
+              <span id="kpiWinrate2x1" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak2x1" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown2x1" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 2x2 -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -301,6 +338,7 @@
           </div>
         </div>
 
+        <!-- KPI 3x0 -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -324,19 +362,21 @@
             </div>
           </div>
         </div>
+
       </div>
 
+      <!-- Linha 2: Cards Consolidados -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="bg-white dark:bg-slate-900/90 border border-emerald-500/30 dark:border-emerald-500/25 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Combinado Geral</span>
-              <span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">0x0 + 0x1 + 1x1 + 2x0 + 2x2 + 3x0</span>
+              <span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">0x0 + 0x1 + 1x1 + 2x0 + 2x1 + 2x2 + 3x0</span>
             </div>
             <div id="kpiProfitTotal" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
             <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
               <span id="kpiRecordTotal">0 Greens • 0 Reds</span>
-              <span id="kpiOddRangeLabel" class="font-mono">Faixas individuais (6 métodos)</span>
+              <span id="kpiOddRangeLabel" class="font-mono">Faixas individuais (7 métodos)</span>
             </div>
           </div>
           <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-xs">
@@ -378,13 +418,32 @@
     <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
       <div class="flex items-center gap-1.5">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-        <span id="activeRuleBadge">Regra ativa: <strong>HT 0x0, 0x1, 1x1, 2x0, 2x2 ou 3x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN</strong>. Clique em uma Odd para ver os jogos.</span>
+        <span id="activeRuleBadge">Regra ativa: <strong>HT 0x0, 0x1, 1x1, 2x0, 2x1, 2x2 ou 3x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN</strong>. Clique em uma Odd para ver os jogos.</span>
       </div>
       <div id="rowsProcessedInfo" class="font-mono">0 jogos lidos</div>
     </div>
 
-    <!-- Tabelas Individuais dos 6 Placares HT -->
-    <section id="oddTablesContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></section>
+    <!-- Tabelas Individuais dos 7 Placares HT -->
+    <section id="oddTablesContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <!-- Renderizadas via JS com faixas independentes -->
+    </section>
+
+    <!-- Gráfico Comparativo de Lucro por Odd -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold">Desempenho Financeiro por Odd (0x0 vs 0x1 vs 1x1 vs 2x0 vs 2x1 vs 2x2 vs 3x0)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Comparação do lucro líquido em reais por faixa de cotação FT</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="chartBarBtn" onclick="setChartMode('bar')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer">Barras</button>
+          <button id="chartLineBtn" onclick="setChartMode('line')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Linhas</button>
+        </div>
+      </div>
+      <div class="relative h-80 w-full">
+        <canvas id="comparisonChart"></canvas>
+      </div>
+    </section>
 
     <!-- Gráfico de Evolução do Lucro por Data -->
     <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
@@ -394,7 +453,7 @@
             <span>Evolução do Lucro por Data (Curva de Capital)</span>
             <span class="px-2 py-0.5 text-[11px] font-mono rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Dia a Dia</span>
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Passe o mouse em qualquer bolinha para ver os jogos e o lucro/prejuízo do dia</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Passe o mouse em qualquer bolinha para ver os jogos e o lucro/prejuízo do dia (filtra pelas séries ativas na legenda)</p>
         </div>
         <div class="flex items-center gap-1.5">
           <button id="evoCumBtn" onclick="setEvolutionMode('cumulative')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer">Evolução Acumulada (R$)</button>
@@ -406,7 +465,7 @@
       </div>
     </section>
 
-    <!-- Tabela Mensal Individual & Combinado -->
+    <!-- Tabela Mensal Individual & Combinado (com Olho para Ocultar/Somar) -->
     <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
@@ -427,37 +486,43 @@
             <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <th class="py-3 px-4">Mês / Ano</th>
               <th class="py-3 px-3 text-right text-sky-400">
-                <button onclick="toggleMonthlyMethod('0x0')" id="monthToggleBtn0x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer">
+                <button onclick="toggleMonthlyMethod('0x0')" id="monthToggleBtn0x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 0x0">
                   <span>Lucro 0x0</span>
                   <i id="monthEyeIcon0x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
               </th>
               <th class="py-3 px-3 text-right text-indigo-400">
-                <button onclick="toggleMonthlyMethod('0x1')" id="monthToggleBtn0x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer">
+                <button onclick="toggleMonthlyMethod('0x1')" id="monthToggleBtn0x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 0x1">
                   <span>Lucro 0x1</span>
                   <i id="monthEyeIcon0x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
               </th>
               <th class="py-3 px-3 text-right text-purple-400">
-                <button onclick="toggleMonthlyMethod('1x1')" id="monthToggleBtn1x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer">
+                <button onclick="toggleMonthlyMethod('1x1')" id="monthToggleBtn1x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 1x1">
                   <span>Lucro 1x1</span>
                   <i id="monthEyeIcon1x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
               </th>
               <th class="py-3 px-3 text-right text-amber-400">
-                <button onclick="toggleMonthlyMethod('2x0')" id="monthToggleBtn2x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer">
+                <button onclick="toggleMonthlyMethod('2x0')" id="monthToggleBtn2x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 2x0">
                   <span>Lucro 2x0</span>
                   <i id="monthEyeIcon2x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
               </th>
+              <th class="py-3 px-3 text-right text-orange-400">
+                <button onclick="toggleMonthlyMethod('2x1')" id="monthToggleBtn2x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 2x1">
+                  <span>Lucro 2x1</span>
+                  <i id="monthEyeIcon2x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
               <th class="py-3 px-3 text-right text-teal-400">
-                <button onclick="toggleMonthlyMethod('2x2')" id="monthToggleBtn2x2" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer">
+                <button onclick="toggleMonthlyMethod('2x2')" id="monthToggleBtn2x2" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 2x2">
                   <span>Lucro 2x2</span>
                   <i id="monthEyeIcon2x2" data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
               </th>
               <th class="py-3 px-3 text-right text-rose-400">
-                <button onclick="toggleMonthlyMethod('3x0')" id="monthToggleBtn3x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer">
+                <button onclick="toggleMonthlyMethod('3x0')" id="monthToggleBtn3x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 3x0">
                   <span>Lucro 3x0</span>
                   <i id="monthEyeIcon3x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
@@ -475,6 +540,7 @@
               <td id="monthFoot0x1" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
               <td id="monthFoot1x1" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
               <td id="monthFoot2x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot2x1" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
               <td id="monthFoot2x2" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
               <td id="monthFoot3x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
               <td id="monthFootGR" class="py-3.5 px-3 text-center text-slate-300">0 (0G / 0R)</td>
@@ -516,6 +582,7 @@
             <option value="0x1">Método 0x1</option>
             <option value="1x1">Método 1x1</option>
             <option value="2x0">Método 2x0</option>
+            <option value="2x1">Método 2x1</option>
             <option value="2x2">Método 2x2</option>
             <option value="3x0">Método 3x0</option>
           </select>
@@ -527,214 +594,6 @@
 
       <div id="detailedDayMatchesBody" class="p-4 sm:p-5 space-y-4">
         <div class="text-center text-xs text-slate-400 py-6">Carregando jogos...</div>
-      </div>
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- MÓDULO: VALIDAÇÃO MATEMÁTICA | DATA NEMESIS                               -->
-    <!-- ========================================================================= -->
-    <section id="mathValidationSection" class="bg-white dark:bg-slate-900/90 border border-emerald-500/30 dark:border-emerald-500/25 rounded-2xl shadow-sm overflow-hidden">
-      <!-- Cabeçalho do Módulo -->
-      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-emerald-500/10 via-sky-500/5 to-transparent flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
-            <i data-lucide="flask-conical" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
-              <span>VALIDAÇÃO MATEMÁTICA</span>
-              <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase">Laboratório Estatístico</span>
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              Blocos de operações, Intervalo de Confiança (Wilson 95%), Drawdown, Variância e Sobrevivência Estatística
-            </p>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-400 border border-indigo-500/30 transition cursor-pointer">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Importar CSV</span>
-            <input type="file" id="mvCsvInput" accept=".csv,.txt" class="hidden" onchange="mvImportCSV(event)" />
-          </label>
-          <button onclick="mvToggleManualForm()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 transition cursor-pointer">
-            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-            <span>Cadastro Manual</span>
-          </button>
-          <button onclick="mvExportReportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 transition cursor-pointer">
-            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-            <span>Exportar Relatório</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Formulário Opcional de Cadastro Manual -->
-      <div id="mvManualForm" class="hidden p-4 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800">
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-end text-xs">
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Data</label>
-            <input id="mvManDate" type="date" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Método</label>
-            <input id="mvManMethod" type="text" value="0x0" placeholder="Ex: 0x0" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Modalidade</label>
-            <input id="mvManModality" type="text" value="Over 0.5 2T" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Odd</label>
-            <input id="mvManOdd" type="number" step="0.01" min="1.01" value="1.20" class="w-full px-2 py-1.5 rounded-lg font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Stake (R$)</label>
-            <input id="mvManStake" type="number" step="10" min="1" value="1000" class="w-full px-2 py-1.5 rounded-lg font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Comissão (%)</label>
-            <input id="mvManComm" type="number" step="0.1" min="0" value="0" class="w-full px-2 py-1.5 rounded-lg font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">Resultado</label>
-            <select id="mvManResult" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-              <option value="GREEN">GREEN</option>
-              <option value="RED">RED</option>
-            </select>
-          </div>
-          <div class="flex gap-1">
-            <button onclick="mvAddManualOp()" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">Adicionar</button>
-            <button onclick="mvToggleManualForm()" class="px-2 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold cursor-pointer">✕</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Barra de Controles / Filtros do Validador -->
-      <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Fonte de Dados</label>
-          <select id="mvSourceFilter" onchange="mvRender()" class="w-full px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-            <option value="ALL">Supabase + Manuais/CSV</option>
-            <option value="SUPABASE">Apenas Supabase (Atual)</option>
-            <option value="EXTRA">Apenas Manuais / CSV</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Método</label>
-          <select id="mvMethodFilter" onchange="mvRender()" class="w-full px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-            <option value="ALL">Todos os Métodos</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tamanho do Bloco</label>
-          <select id="mvBlockSizeSelect" onchange="mvOnBlockSizeChange()" class="w-full px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-            <option value="50" selected>50 operações</option>
-            <option value="100">100 operações</option>
-            <option value="200">200 operações</option>
-            <option value="500">500 operações</option>
-            <option value="CUSTOM">Personalizado...</option>
-          </select>
-        </div>
-        <div id="mvCustomBlockWrap" class="hidden">
-          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bloco Personalizado</label>
-          <input id="mvCustomBlockInput" type="number" min="5" value="25" oninput="mvRender()" class="w-full px-3 py-1.5 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Comissão Exchange (%)</label>
-          <input id="mvGlobalCommInput" type="number" min="0" max="20" step="0.1" value="0" oninput="mvRender()" class="w-full px-3 py-1.5 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-        </div>
-      </div>
-
-      <!-- Submenus (Abas) -->
-      <div class="px-4 pt-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5 bg-white dark:bg-slate-900" id="mvTabsBar">
-        <button onclick="mvSetTab('overview')" data-mv-tab="overview" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-emerald-500 text-emerald-400 bg-emerald-500/10 cursor-pointer">Visão Geral</button>
-        <button onclick="mvSetTab('blocks')" data-mv-tab="blocks" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Blocos de Operações</button>
-        <button onclick="mvSetTab('winrate')" data-mv-tab="winrate" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Estabilidade do Winrate</button>
-        <button onclick="mvSetTab('profit')" data-mv-tab="profit" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Análise de Rentabilidade</button>
-        <button onclick="mvSetTab('drawdown')" data-mv-tab="drawdown" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Drawdown e Variância</button>
-        <button onclick="mvSetTab('survival')" data-mv-tab="survival" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Sobrevivência Estatística</button>
-        <button onclick="mvSetTab('reports')" data-mv-tab="reports" class="mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Relatórios</button>
-      </div>
-
-      <!-- Conteúdo das Abas -->
-      <div class="p-4 sm:p-5 space-y-5">
-        <!-- Aba 1: Visão Geral -->
-        <div id="mvTab_overview" class="mv-tab-panel space-y-4">
-          <div id="mvOverviewKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-          <div id="mvOverviewVerdict" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs sm:text-sm"></div>
-        </div>
-
-        <!-- Aba 2: Blocos de Operações -->
-        <div id="mvTab_blocks" class="mv-tab-panel hidden space-y-4">
-          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-            <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
-              <thead>
-                <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <th class="py-2.5 px-3">Bloco</th>
-                  <th class="py-2.5 px-2 text-center">Ops</th>
-                  <th class="py-2.5 px-2 text-center text-emerald-500">G</th>
-                  <th class="py-2.5 px-2 text-center text-rose-500">R</th>
-                  <th class="py-2.5 px-2 text-center">Winrate</th>
-                  <th class="py-2.5 px-2 text-center">Desvio WR</th>
-                  <th class="py-2.5 px-2 text-center">Odd Média</th>
-                  <th class="py-2.5 px-2 text-right">Lucro Líq.</th>
-                  <th class="py-2.5 px-2 text-right">ROI</th>
-                  <th class="py-2.5 px-2 text-center">Max Reds</th>
-                  <th class="py-2.5 px-3 text-right">Max DD</th>
-                </tr>
-              </thead>
-              <tbody id="mvBlocksTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
-          <div class="relative h-72 w-full">
-            <canvas id="mvBlocksProfitChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Aba 3: Estabilidade do Winrate -->
-        <div id="mvTab_winrate" class="mv-tab-panel hidden space-y-4">
-          <div id="mvWilsonSummary" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-          <div class="relative h-72 w-full">
-            <canvas id="mvWinrateChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Aba 4: Análise de Rentabilidade -->
-        <div id="mvTab_profit" class="mv-tab-panel hidden space-y-4">
-          <div id="mvProfitCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-400">
-            <strong>Fórmula:</strong> ROI = (Lucro Líquido após comissão ÷ Exposição Total) × 100. O <strong>Breakeven</strong> indica a assertividade mínima necessária para empatar na odd média com a comissão informada.
-          </div>
-        </div>
-
-        <!-- Aba 5: Drawdown e Variância -->
-        <div id="mvTab_drawdown" class="mv-tab-panel hidden space-y-4">
-          <div id="mvDrawdownCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
-          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-300 space-y-1">
-            <div><strong>Pior Bloco Registrado:</strong> <span id="mvWorstBlockInfo" class="font-mono">-</span></div>
-            <div><strong>Desvio Padrão do Lucro entre Blocos:</strong> <span id="mvBlockStdDevInfo" class="font-mono">-</span></div>
-            <div><strong>Variância entre Blocos:</strong> <span id="mvBlockVarianceInfo" class="font-mono">-</span></div>
-          </div>
-        </div>
-
-        <!-- Aba 6: Teste de Sobrevivência Estatística -->
-        <div id="mvTab_survival" class="mv-tab-panel hidden space-y-4">
-          <div id="mvSurvivalCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-          <div id="mvSurvivalNote" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs leading-relaxed text-slate-300"></div>
-        </div>
-
-        <!-- Aba 7: Relatórios -->
-        <div id="mvTab_reports" class="mv-tab-panel hidden space-y-4">
-          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h4 class="text-sm font-bold">Exportação Completa de Validação</h4>
-              <p class="text-xs text-slate-400">Gera planilha CSV com o resumo estatístico geral, Wilson 95%, variância, drawdown e o desempenho de cada bloco.</p>
-            </div>
-            <button onclick="mvExportReportCSV()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
-              Baixar Relatório CSV
-            </button>
-          </div>
-          <div id="mvExtraCountInfo" class="text-xs text-slate-400 font-mono">0 operações manuais/CSV adicionais carregadas nesta sessão.</div>
-        </div>
       </div>
     </section>
 
@@ -772,12 +631,12 @@
 
   <!-- Modal: Detalhamento Dia a Dia do Mês -->
   <div id="dailyMonthModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[96vw] xl:max-w-[1440px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-6xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h3 id="dailyModalTitle" class="text-base font-bold">Lucro Dia a Dia</h3>
           <p id="dailyModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Desempenho diário individual (0x0, 0x1, 1x1, 2x0, 2x2, 3x0) e combinado dentro das faixas selecionadas
+            Desempenho diário individual (0x0, 0x1, 1x1, 2x0, 2x1, 2x2, 3x0) e combinado dentro das faixas selecionadas
           </p>
         </div>
         <button onclick="closeDailyMonthModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -788,17 +647,18 @@
         <table class="w-full text-xs sm:text-sm text-left border-collapse whitespace-nowrap">
           <thead>
             <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500 dark:text-slate-400">
-              <th class="py-3 px-3">Data</th>
+              <th class="py-3 px-4">Data</th>
               <th class="py-3 px-2.5 text-right text-sky-400">0x0</th>
               <th class="py-3 px-2.5 text-right text-indigo-400">0x1</th>
               <th class="py-3 px-2.5 text-right text-purple-400">1x1</th>
               <th class="py-3 px-2.5 text-right text-amber-400">2x0</th>
+              <th class="py-3 px-2.5 text-right text-orange-400">2x1</th>
               <th class="py-3 px-2.5 text-right text-teal-400">2x2</th>
               <th class="py-3 px-2.5 text-right text-rose-400">3x0</th>
-              <th class="py-3 px-2.5 text-center">Entradas</th>
-              <th class="py-3 px-2.5 text-center">Acerto</th>
-              <th class="py-3 px-2.5 text-right text-emerald-400">Lucro Dia</th>
-              <th class="py-3 px-3 text-right text-emerald-300">Acumulado</th>
+              <th class="py-3 px-3 text-center">Entradas</th>
+              <th class="py-3 px-3 text-center">Acerto</th>
+              <th class="py-3 px-3 text-right text-emerald-400">Lucro Dia</th>
+              <th class="py-3 px-4 text-right text-emerald-300">Acumulado</th>
             </tr>
           </thead>
           <tbody id="dailyModalTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums"></tbody>
@@ -808,6 +668,9 @@
   </div>
 
   <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO SUPABASE E CONSTANTES
+    // =========================================================================
     const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_-Honu7CbxSmv_G7IZ_ff3A_NxH5xQL6';
 
@@ -816,21 +679,27 @@
       '0x1': { label: 'Jogos 0x1', color: 'indigo', hex: '#6366f1', defaultMin: 1.15, defaultMax: 1.40 },
       '1x1': { label: 'Jogos 1x1', color: 'purple', hex: '#a855f7', defaultMin: 1.01, defaultMax: 1.22 },
       '2x0': { label: 'Jogos 2x0', color: 'amber',  hex: '#f59e0b', defaultMin: 1.15, defaultMax: 1.40 },
+      '2x1': { label: 'Jogos 2x1', color: 'orange', hex: '#f97316', defaultMin: 1.15, defaultMax: 1.30 },
       '2x2': { label: 'Jogos 2x2', color: 'teal',   hex: '#14b8a6', defaultMin: 1.01, defaultMax: 1.19 },
       '3x0': { label: 'Jogos 3x0', color: 'rose',   hex: '#f43f5e', defaultMin: 1.01, defaultMax: 1.19 }
     };
-    const SCORE_TYPES = ['0x0', '0x1', '1x1', '2x0', '2x2', '3x0'];
+    const SCORE_TYPES = ['0x0', '0x1', '1x1', '2x0', '2x1', '2x2', '3x0'];
     const MONTH_NAMES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
+    // Estado global
     let allParsedMatches = [];
-    let summaries = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x2': [], '3x0': [] };
+    let summaries = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x1': [], '2x2': [], '3x0': [] };
     let currentMonthlyBuckets = new Map();
     let hiddenMonthlyMethods = new Set();
+    let chartMode = 'bar';
     let evolutionMode = 'cumulative';
+    let comparisonChartInstance = null;
     let dailyEvolutionChartInstance = null;
     let currentEvolutionDays = [];
-    let currentDetailMatches = [];
 
+    // =========================================================================
+    // UTILITÁRIOS DE FORMATAÇÃO
+    // =========================================================================
     function formatCurrencyBR(val) {
       const sign = val < -0.004 ? '-' : '';
       const abs = Math.abs(val);
@@ -902,11 +771,14 @@
       }
     }
 
+    // =========================================================================
+    // CONSTRUÇÃO DINÂMICA DAS 7 TABELAS DE ODDS
+    // =========================================================================
     function renderOddTableSkeletons() {
       const container = document.getElementById('oddTablesContainer');
       const colorDotMap = {
         sky: 'bg-sky-500', indigo: 'bg-indigo-500', purple: 'bg-purple-500',
-        amber: 'bg-amber-500', teal: 'bg-teal-500', rose: 'bg-rose-500'
+        amber: 'bg-amber-500', orange: 'bg-orange-500', teal: 'bg-teal-500', rose: 'bg-rose-500'
       };
       container.innerHTML = SCORE_TYPES.map(type => {
         const cfg = SCORE_CONFIG[type];
@@ -935,6 +807,7 @@
                     max="5.00"
                     value="${cfg.defaultMin.toFixed(2)}"
                     oninput="recalculateAll()"
+                    aria-label="Odd Mínima ${type}"
                     class="w-20 px-2 py-1 text-xs font-mono font-semibold text-center rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                   />
                   <span class="text-slate-400">até</span>
@@ -946,6 +819,7 @@
                     max="5.00"
                     value="${cfg.defaultMax.toFixed(2)}"
                     oninput="recalculateAll()"
+                    aria-label="Odd Máxima ${type}"
                     class="w-20 px-2 py-1 text-xs font-mono font-semibold text-center rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                   />
                 </div>
@@ -994,6 +868,9 @@
       return { min, max };
     }
 
+    // =========================================================================
+    // DATAS & REGRAS
+    // =========================================================================
     function parseDateSortKeyAndLabel(dateStr) {
       const m = String(dateStr || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
       if (m) {
@@ -1022,6 +899,9 @@
       return m.goals2T >= 1;
     }
 
+    // =========================================================================
+    // BUSCA NO SUPABASE (COM PAGINAÇÃO)
+    // =========================================================================
     async function fetchFromSupabase(silent = false) {
       setSyncLoading(true);
       updateDataSourceBadge('loading', 'Sincronizando Supabase...');
@@ -1073,14 +953,14 @@
           else if (htHome === 0 && htAway === 1) htType = '0x1';
           else if (htHome === 1 && htAway === 1) htType = '1x1';
           else if (htHome === 2 && htAway === 0) htType = '2x0';
+          else if (htHome === 2 && htAway === 1) htType = '2x1';
           else if (htHome === 2 && htAway === 2) htType = '2x2';
           else if (htHome === 3 && htAway === 0) htType = '3x0';
 
           if (!htType) return;
 
           const hasFt = !isNaN(ftHome) && !isNaN(ftAway);
-          if (!hasFt) return;
-          const goals2T = Math.max(0, (ftHome + ftAway) - (htHome + htAway));
+          const goals2T = hasFt ? Math.max(0, (ftHome + ftAway) - (htHome + htAway)) : 0;
 
           let rawDate = 'Sem Data';
           let rawTime = '';
@@ -1115,7 +995,7 @@
 
         allParsedMatches = parsed;
         document.getElementById('rowsProcessedInfo').textContent =
-          `${totalRowsRead} jogos lidos • ${parsed.length} entradas HT (0x0 / 0x1 / 1x1 / 2x0 / 2x2 / 3x0)`;
+          `${totalRowsRead} jogos lidos • ${parsed.length} entradas HT (0x0 / 0x1 / 1x1 / 2x0 / 2x1 / 2x2 / 3x0)`;
 
         populateDynamicFilters();
         recalculateAll();
@@ -1153,6 +1033,9 @@
       if (dates.includes(prevDate)) dateSelect.value = prevDate;
     }
 
+    // =========================================================================
+    // CÁLCULOS PRINCIPAIS
+    // =========================================================================
     function buildOddSummaryTable(baseFiltered, htType, minOdd, maxOdd, stake, rule) {
       const map = new Map();
       baseFiltered.forEach(m => {
@@ -1246,8 +1129,8 @@
       SCORE_TYPES.forEach(type => { ranges[type] = getOddRangeForType(type); });
 
       const ruleTextMap = {
-        over05_2t: 'HT 0x0, 0x1, 1x1, 2x0, 2x2 ou 3x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN',
-        exact1_2t: 'HT 0x0, 0x1, 1x1, 2x0, 2x2 ou 3x0 + Exatamente 1 gol no 2T = GREEN',
+        over05_2t: 'HT 0x0, 0x1, 1x1, 2x0, 2x1, 2x2 ou 3x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN',
+        exact1_2t: 'HT 0x0, 0x1, 1x1, 2x0, 2x1, 2x2 ou 3x0 + Exatamente 1 gol no 2T = GREEN',
         green_ft: 'Coluna green_ft do banco Supabase'
       };
       document.getElementById('activeRuleBadge').innerHTML =
@@ -1264,6 +1147,7 @@
         renderSummaryTable(type, summaries[type]);
       });
 
+      // Atualiza KPIs
       const inRangeMatches = baseFiltered.filter(m => {
         const r = ranges[m.htType];
         return r && m.oddFt >= r.min - 0.0001 && m.oddFt <= r.max + 0.0001;
@@ -1299,9 +1183,14 @@
       renderMonthlySummary(inRangeMatches, stake, rule);
       updateDetailedDaySelectors(inRangeMatches);
       renderDetailedDayMatches();
+      updateComparisonChart();
       updateDailyEvolutionChart(inRangeMatches, stake, rule);
-      mvSyncFromDashboard(inRangeMatches, stake, rule);
     }
+
+    // =========================================================================
+    // CARD DETALHADO POR DIA E POR MÉTODO
+    // =========================================================================
+    let currentDetailMatches = [];
 
     function updateDetailedDaySelectors(inRangeMatches) {
       const daySelect = document.getElementById('detailDaySelect');
@@ -1317,8 +1206,11 @@
           return `<option value="${escapeHtml(d)}">${escapeHtml(info.label)} (${escapeHtml(d)})</option>`;
         }).join('');
 
-      if (dates.includes(prevDay)) daySelect.value = prevDay;
-      else if (dates.length > 0) daySelect.value = dates[0];
+      if (dates.includes(prevDay)) {
+        daySelect.value = prevDay;
+      } else if (dates.length > 0) {
+        daySelect.value = dates[0];
+      }
 
       currentDetailMatches = inRangeMatches;
     }
@@ -1345,9 +1237,12 @@
         return;
       }
 
-      let totalProfit = 0, totalG = 0, totalR = 0;
-      const byMethod = new Map();
+      let totalProfit = 0;
+      let totalG = 0;
+      let totalR = 0;
 
+      // Agrupa por Método (HT)
+      const byMethod = new Map();
       filtered.forEach(m => {
         const green = isMatchGreen(m, rule);
         const delta = green ? stake * (m.oddFt - 1) : -stake;
@@ -1380,10 +1275,7 @@
             <td class="py-2 px-3 text-xs font-mono whitespace-nowrap">${escapeHtml(m.date)} <span class="text-slate-400">${escapeHtml(m.time)}</span></td>
             <td class="py-2 px-3 text-xs text-slate-400">${escapeHtml(m.league)}</td>
             <td class="py-2 px-3 text-xs sm:text-sm font-medium">${escapeHtml(m.home)} <span class="text-slate-500">x</span> ${escapeHtml(m.away)}</td>
-            <td class="py-2 px-3 text-center text-xs font-mono">
-              <span>${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</span>
-              <span class="ml-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-extrabold ${m.green ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${m.green ? 'G' : 'R'}</span>
-            </td>
+            <td class="py-2 px-3 text-center text-xs font-mono">${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</td>
             <td class="py-2 px-3 text-center text-xs font-mono font-semibold">@${formatOddBR(m.oddFt)}</td>
             <td class="py-2 px-3 text-center">
               <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold ${m.green ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">
@@ -1429,6 +1321,9 @@
       }).join('');
     }
 
+    // =========================================================================
+    // TABELA MENSAL COM BOTÃO DE OLHO
+    // =========================================================================
     function toggleMonthlyMethod(type) {
       if (hiddenMonthlyMethods.has(type)) hiddenMonthlyMethods.delete(type);
       else hiddenMonthlyMethods.add(type);
@@ -1484,12 +1379,12 @@
         return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
       };
 
-      const totals = { '0x0': 0, '0x1': 0, '1x1': 0, '2x0': 0, '2x2': 0, '3x0': 0 };
+      const totals = { '0x0': 0, '0x1': 0, '1x1': 0, '2x0': 0, '2x1': 0, '2x2': 0, '3x0': 0 };
       let sumG = 0, sumR = 0;
 
       const tbody = document.getElementById('monthlyTableBody');
       if (sortedMonths.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-xs text-slate-400 font-sans">Nenhuma entrada encontrada nas faixas selecionadas.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-xs text-slate-400 font-sans">Nenhuma entrada encontrada nas faixas selecionadas.</td></tr>`;
       } else {
         tbody.innerHTML = sortedMonths.map(m => {
           let combined = 0, mG = 0, mR = 0;
@@ -1548,6 +1443,63 @@
       applyProfitColor(fTot, grandTotal);
     }
 
+    // =========================================================================
+    // GRÁFICOS (CHART.JS)
+    // =========================================================================
+    function setChartMode(mode) {
+      chartMode = mode;
+      document.getElementById('chartBarBtn').className = mode === 'bar'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      document.getElementById('chartLineBtn').className = mode === 'line'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      updateComparisonChart();
+    }
+
+    function updateComparisonChart() {
+      const allCents = new Set();
+      SCORE_TYPES.forEach(t => summaries[t].forEach(r => allCents.add(Math.round(r.odd * 100))));
+      const sortedOdds = [...allCents].sort((a, b) => a - b).map(c => c / 100);
+      const labels = sortedOdds.map(o => formatOddBR(o));
+
+      const datasets = SCORE_TYPES.map(t => {
+        const map = new Map(summaries[t].map(r => [r.odd.toFixed(2), r.profit]));
+        const hex = SCORE_CONFIG[t].hex;
+        return {
+          label: `Jogos ${t}`,
+          data: sortedOdds.map(o => map.has(o.toFixed(2)) ? map.get(o.toFixed(2)) : 0),
+          backgroundColor: hex + 'b3',
+          borderColor: hex,
+          borderWidth: 2,
+          borderRadius: 4,
+          tension: 0.3
+        };
+      });
+
+      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      if (comparisonChartInstance) comparisonChartInstance.destroy();
+      comparisonChartInstance = new Chart(ctx, {
+        type: chartMode,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: {
+              callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
     function setEvolutionMode(mode) {
       evolutionMode = mode;
       document.getElementById('evoCumBtn').className = mode === 'cumulative'
@@ -1580,8 +1532,8 @@
       currentEvolutionDays = sortedDays;
       const labels = sortedDays.map(d => d.label);
 
-      const acc = { '0x0': 0, '0x1': 0, '1x1': 0, '2x0': 0, '2x2': 0, '3x0': 0, all: 0 };
-      const series = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x2': [], '3x0': [], all: [] };
+      const acc = { '0x0': 0, '0x1': 0, '1x1': 0, '2x0': 0, '2x1': 0, '2x2': 0, '3x0': 0, all: 0 };
+      const series = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x1': [], '2x2': [], '3x0': [], all: [] };
 
       sortedDays.forEach(d => {
         let dayAll = 0;
@@ -1634,7 +1586,44 @@
             legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
             tooltip: {
               callbacks: {
-                label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}`
+                afterTitle: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined || !currentEvolutionDays[idx]) return '';
+                  const d = currentEvolutionDays[idx];
+                  const chart = items[0].chart;
+                  const visibleSet = new Set();
+                  chart.data.datasets.forEach((ds, i) => {
+                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
+                  });
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
+                  return activeTypes.map(t => `${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R`).join(' | ');
+                },
+                label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}`,
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined || !currentEvolutionDays[idx]) return [];
+                  const d = currentEvolutionDays[idx];
+                  const chart = items[0].chart;
+                  const visibleSet = new Set();
+                  chart.data.datasets.forEach((ds, i) => {
+                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
+                  });
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
+                  const filteredMatches = d.matches.filter(m => activeTypes.includes(m.htType));
+                  const lines = [''];
+                  activeTypes.forEach(t => {
+                    const mType = filteredMatches.filter(m => m.htType === t);
+                    if (mType.length === 0) return;
+                    lines.push(`▸ ${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R | Subtotal: ${formatCurrencyBR(d[`p${t}`])}`);
+                    mType.forEach(m => {
+                      const icon = m.green ? '✅' : '❌';
+                      lines.push(`  ${icon} ${m.home} x ${m.away} (${m.ftHome}x${m.ftAway} @${formatOddBR(m.oddFt)}): ${formatCurrencyBR(m.delta)}`);
+                    });
+                  });
+                  return lines;
+                }
               }
             }
           },
@@ -1646,6 +1635,9 @@
       });
     }
 
+    // =========================================================================
+    // MODAIS
+    // =========================================================================
     function openMatchesModal(htType, oddValue) {
       const row = summaries[htType].find(r => Math.abs(r.odd - oddValue) < 0.001);
       if (!row) return;
@@ -1697,12 +1689,12 @@
         const wr = games > 0 ? ((dayG / games) * 100).toFixed(1).replace('.', ',') : '0,0';
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-            <td class="py-2.5 px-3 font-semibold">${escapeHtml(d.label)}</td>
+            <td class="py-2.5 px-4 font-semibold">${escapeHtml(d.label)} <span class="text-[11px] text-slate-400">(${escapeHtml(d.fullDate)})</span></td>
             ${SCORE_TYPES.map(t => `<td class="py-2.5 px-2.5 text-right">${formatDayCell(d[`p${t}`], t)}</td>`).join('')}
-            <td class="py-2.5 px-2.5 text-center">${games} <span class="text-xs text-slate-400">(${dayG}G/${dayR}R)</span></td>
-            <td class="py-2.5 px-2.5 text-center">${wr}%</td>
-            <td class="py-2.5 px-2.5 text-right font-bold ${dayTotal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(dayTotal)}</td>
-            <td class="py-2.5 px-3 text-right font-extrabold ${runningAcc >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(runningAcc)}</td>
+            <td class="py-2.5 px-3 text-center">${games} <span class="text-xs text-slate-400">(${dayG}G/${dayR}R)</span></td>
+            <td class="py-2.5 px-3 text-center">${wr}%</td>
+            <td class="py-2.5 px-3 text-right font-bold ${dayTotal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(dayTotal)}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold ${runningAcc >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(runningAcc)}</td>
           </tr>
         `;
       }).join('');
@@ -1714,6 +1706,9 @@
       document.getElementById('dailyMonthModal').classList.add('hidden');
     }
 
+    // =========================================================================
+    // EXPORTAR CSV COM PROMPT PARA I.A.
+    // =========================================================================
     function exportSummaryCSV() {
       if (!allParsedMatches.length) {
         showToast('Nenhum dado carregado para exportar.', 'error');
@@ -1731,12 +1726,18 @@
       });
 
       const lines = ['Metodo;Jogos;Greens;Reds;Winrate_%;Lucro_RS;ROI_%;Max_Reds_Seguidos;Maior_Drawdown_RS'];
+      let promptParts = [];
+
       SCORE_TYPES.forEach(t => {
         const r = getOddRangeForType(t);
         const matches = baseFiltered.filter(m => m.htType === t && m.oddFt >= r.min - 0.0001 && m.oddFt <= r.max + 0.0001);
         const st = computeChronologicalStats(matches, stake, rule);
         lines.push(`${t};${st.games};${st.greens};${st.reds};${st.winrate.toFixed(2).replace('.', ',')};${st.profit.toFixed(2).replace('.', ',')};${st.roi.toFixed(2).replace('.', ',')};${st.maxRedStreak};${st.maxDrawdown.toFixed(2).replace('.', ',')}`);
+        promptParts.push(`${t} (${formatOddBR(r.min)}-${formatOddBR(r.max)}): ${st.games} jogos, ${st.greens}G/${st.reds}R (${st.winrate.toFixed(1)}%), Lucro ${formatCurrencyBR(st.profit)}, ROI ${st.roi.toFixed(2)}%, Max Reds Seguidos ${st.maxRedStreak}, Drawdown ${formatCurrencyBR(st.maxDrawdown)}`);
       });
+
+      lines.push('');
+      lines.push(`PROMPT PARA IA: Analise estes resultados HT/FT (stake R$ ${stake}). Diga quais metodos estao em EV+, quais devo continuar, otimizar ou descontinuar e avalie o risco/drawdown. Resumo -> ${promptParts.join(' | ')}`);
 
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1747,490 +1748,12 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('CSV exportado!', 'success');
+      showToast('CSV exportado com resumo e prompt para I.A.!', 'success');
     }
 
     // =========================================================================
-    // LÓGICA DO MÓDULO: VALIDAÇÃO MATEMÁTICA
+    // INICIALIZAÇÃO
     // =========================================================================
-    let mvSupabaseOps = [];
-    let mvExtraOps = [];
-    let mvOpKeySet = new Set();
-    let mvActiveTab = 'overview';
-    let mvBlocksProfitChartInst = null;
-    let mvWinrateChartInst = null;
-
-    function mvSetTab(tab) {
-      mvActiveTab = tab;
-      document.querySelectorAll('.mv-tab-panel').forEach(p => p.classList.add('hidden'));
-      const activePanel = document.getElementById(`mvTab_${tab}`);
-      if (activePanel) activePanel.classList.remove('hidden');
-
-      document.querySelectorAll('.mv-tab-btn').forEach(btn => {
-        const isCurrent = btn.dataset.mvTab === tab;
-        btn.className = isCurrent
-          ? 'mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-emerald-500 text-emerald-400 bg-emerald-500/10 cursor-pointer'
-          : 'mv-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer';
-      });
-      mvRender();
-    }
-
-    function mvToggleManualForm() {
-      document.getElementById('mvManualForm').classList.toggle('hidden');
-    }
-
-    function mvOnBlockSizeChange() {
-      const val = document.getElementById('mvBlockSizeSelect').value;
-      document.getElementById('mvCustomBlockWrap').classList.toggle('hidden', val !== 'CUSTOM');
-      mvRender();
-    }
-
-    function mvGetBlockSize() {
-      const sel = document.getElementById('mvBlockSizeSelect').value;
-      if (sel === 'CUSTOM') return Math.max(5, parseInt(document.getElementById('mvCustomBlockInput').value, 10) || 25);
-      return parseInt(sel, 10) || 50;
-    }
-
-    function mvSyncFromDashboard(inRangeMatches, stake, rule) {
-      mvSupabaseOps = inRangeMatches.map(m => {
-        const green = isMatchGreen(m, rule);
-        return {
-          id: `sup_${m.date}_${m.time}_${m.home}_${m.away}_${m.htType}`,
-          source: 'SUPABASE',
-          date: m.date,
-          sortKey: parseDateSortKeyAndLabel(m.date).key + ' ' + (m.time || '00:00'),
-          method: m.htType,
-          modality: 'Over 0.5 2T',
-          odd: m.oddFt,
-          stake,
-          commission: 0,
-          result: green ? 'GREEN' : 'RED'
-        };
-      });
-      mvRefreshMethodOptions();
-      mvRender();
-    }
-
-    function mvRefreshMethodOptions() {
-      const sel = document.getElementById('mvMethodFilter');
-      if (!sel) return;
-      const prev = sel.value;
-      const methods = [...new Set([...mvSupabaseOps, ...mvExtraOps].map(o => o.method))].sort();
-      sel.innerHTML = '<option value="ALL">Todos os Métodos</option>' +
-        methods.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-      if (methods.includes(prev)) sel.value = prev;
-    }
-
-    function mvAddManualOp() {
-      const date = document.getElementById('mvManDate').value || new Date().toISOString().slice(0, 10);
-      const method = (document.getElementById('mvManMethod').value || 'Manual').trim();
-      const modality = (document.getElementById('mvManModality').value || 'Over 0.5 2T').trim();
-      const odd = parseFloat(document.getElementById('mvManOdd').value) || 1.20;
-      const stake = parseFloat(document.getElementById('mvManStake').value) || 1000;
-      const commission = parseFloat(document.getElementById('mvManComm').value) || 0;
-      const result = document.getElementById('mvManResult').value;
-
-      const id = `man_${date}_${method}_${odd}_${stake}_${result}_${Date.now()}`;
-      mvExtraOps.push({
-        id, source: 'EXTRA', date, sortKey: date + ' 23:59', method, modality, odd, stake, commission, result
-      });
-      mvRefreshMethodOptions();
-      mvRender();
-      showToast('Operação manual adicionada à Validação Matemática!', 'success');
-    }
-
-    function mvImportCSV(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = String(e.target.result || '');
-        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-        let added = 0;
-        let skipped = 0;
-
-        lines.forEach((line, idx) => {
-          if (idx === 0 && /data|odd|stake|result/i.test(line)) return;
-          const cols = line.split(/[;,]/).map(c => c.replace(/^"|"$/g, '').trim());
-          if (cols.length < 5) return;
-          const date = cols[0];
-          const method = cols[1] || 'CSV';
-          const odd = parseNumberBR(cols[2]);
-          const stake = parseNumberBR(cols[3]);
-          const resultRaw = String(cols[4] || '').toUpperCase();
-          const result = resultRaw.includes('G') ? 'GREEN' : 'RED';
-          const commission = cols[5] ? (parseNumberBR(cols[5]) || 0) : 0;
-          if (isNaN(odd) || odd <= 1 || isNaN(stake) || stake <= 0) return;
-
-          const dedupeKey = `${date}|${method}|${odd.toFixed(2)}|${stake.toFixed(2)}|${result}`;
-          if (mvOpKeySet.has(dedupeKey)) { skipped++; return; }
-          mvOpKeySet.add(dedupeKey);
-
-          mvExtraOps.push({
-            id: `csv_${dedupeKey}`, source: 'EXTRA', date, sortKey: date, method, modality: 'CSV', odd, stake, commission, result
-          });
-          added++;
-        });
-
-        mvRefreshMethodOptions();
-        mvRender();
-        showToast(`Importação CSV: ${added} adicionadas (${skipped} duplicadas ignoradas).`, 'success');
-        event.target.value = '';
-      };
-      reader.readAsText(file, 'UTF-8');
-    }
-
-    function mvWilsonCI95(wins, n) {
-      if (n === 0) return { low: 0, high: 0 };
-      const z = 1.95996;
-      const p = wins / n;
-      const denom = 1 + (z * z) / n;
-      const center = (p + (z * z) / (2 * n)) / denom;
-      const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom;
-      return { low: Math.max(0, (center - half) * 100), high: Math.min(100, (center + half) * 100) };
-    }
-
-    function mvCalcOpProfit(op, globalComm) {
-      const commPct = op.commission > 0 ? op.commission : globalComm;
-      if (op.result === 'GREEN') {
-        const gross = op.stake * (op.odd - 1);
-        return gross * (1 - commPct / 100);
-      }
-      return -op.stake;
-    }
-
-    function mvRender() {
-      const source = document.getElementById('mvSourceFilter')?.value || 'ALL';
-      const method = document.getElementById('mvMethodFilter')?.value || 'ALL';
-      const globalComm = parseNumberBR(document.getElementById('mvGlobalCommInput')?.value) || 0;
-      const blockSize = mvGetBlockSize();
-
-      let ops = [];
-      if (source === 'ALL') ops = [...mvSupabaseOps, ...mvExtraOps];
-      else if (source === 'SUPABASE') ops = [...mvSupabaseOps];
-      else ops = [...mvExtraOps];
-
-      if (method !== 'ALL') ops = ops.filter(o => o.method === method);
-      ops.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-
-      const extraInfo = document.getElementById('mvExtraCountInfo');
-      if (extraInfo) extraInfo.textContent = `${mvExtraOps.length} operações manuais/CSV adicionais carregadas nesta sessão.`;
-
-      const n = ops.length;
-      let greens = 0, reds = 0, totalProfit = 0, totalExposure = 0, sumOdd = 0;
-      let cum = 0, peak = 0, maxDD = 0, curRed = 0, maxRed = 0;
-
-      ops.forEach(op => {
-        const pnl = mvCalcOpProfit(op, globalComm);
-        totalProfit += pnl;
-        totalExposure += op.stake;
-        sumOdd += op.odd;
-        if (op.result === 'GREEN') { greens++; curRed = 0; }
-        else { reds++; curRed++; if (curRed > maxRed) maxRed = curRed; }
-        cum += pnl;
-        if (cum > peak) peak = cum;
-        const dd = peak - cum;
-        if (dd > maxDD) maxDD = dd;
-      });
-
-      const currentDD = Math.max(0, peak - cum);
-      const overallWR = n > 0 ? (greens / n) * 100 : 0;
-      const avgOdd = n > 0 ? sumOdd / n : 0;
-      const roi = totalExposure > 0 ? (totalProfit / totalExposure) * 100 : 0;
-      const ci = mvWilsonCI95(greens, n);
-      const effectiveOdd = avgOdd > 1 ? 1 + (avgOdd - 1) * (1 - globalComm / 100) : 1;
-      const breakevenWR = effectiveOdd > 0 ? (100 / effectiveOdd) : 100;
-
-      // Blocos
-      const blocks = [];
-      for (let i = 0; i < ops.length; i += blockSize) {
-        const slice = ops.slice(i, i + blockSize);
-        let bg = 0, br = 0, bp = 0, be = 0, bo = 0;
-        let bcum = 0, bpeak = 0, bdd = 0, bcurRed = 0, bmaxRed = 0;
-        slice.forEach(op => {
-          const pnl = mvCalcOpProfit(op, globalComm);
-          bp += pnl; be += op.stake; bo += op.odd;
-          if (op.result === 'GREEN') { bg++; bcurRed = 0; }
-          else { br++; bcurRed++; if (bcurRed > bmaxRed) bmaxRed = bcurRed; }
-          bcum += pnl;
-          if (bcum > bpeak) bpeak = bcum;
-          const d = bpeak - bcum;
-          if (d > bdd) bdd = d;
-        });
-        const bwr = (bg / slice.length) * 100;
-        blocks.push({
-          label: `#${blocks.length + 1} (${i + 1}-${i + slice.length})`,
-          ops: slice.length, g: bg, r: br, wr: bwr, dev: bwr - overallWR,
-          avgOdd: bo / slice.length, profit: bp, roi: be > 0 ? (bp / be) * 100 : 0,
-          maxRed: bmaxRed, maxDD: bdd
-        });
-      }
-
-      // Variância entre blocos
-      let variance = 0, stdDev = 0, worstBlock = null;
-      if (blocks.length > 0) {
-        const meanP = blocks.reduce((a, b) => a + b.profit, 0) / blocks.length;
-        variance = blocks.reduce((a, b) => a + Math.pow(b.profit - meanP, 2), 0) / blocks.length;
-        stdDev = Math.sqrt(variance);
-        worstBlock = blocks.reduce((min, b) => b.profit < min.profit ? b : min, blocks[0]);
-      }
-
-      // Aba 1: Visão Geral
-      const kpiBox = document.getElementById('mvOverviewKpis');
-      if (kpiBox) {
-        kpiBox.innerHTML = `
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] uppercase text-slate-400 font-bold">Total de Operações</span>
-            <div class="text-xl font-extrabold font-mono mt-1">${n}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${greens}G / ${reds}R • ${blocks.length} blocos</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] uppercase text-slate-400 font-bold">Winrate (IC 95% Wilson)</span>
-            <div class="text-xl font-extrabold font-mono mt-1 text-sky-400">${overallWR.toFixed(1).replace('.', ',')}%</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${ci.low.toFixed(1)}% — ${ci.high.toFixed(1)}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] uppercase text-slate-400 font-bold">Lucro Líquido / ROI</span>
-            <div class="text-xl font-extrabold font-mono mt-1 ${totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatCurrencyBR(totalProfit)}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">ROI: ${roi.toFixed(2).replace('.', ',')}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] uppercase text-slate-400 font-bold">Max Drawdown / Reds</span>
-            <div class="text-xl font-extrabold font-mono mt-1 text-amber-400">${maxDD > 0 ? '-' + formatCurrencyBR(maxDD) : 'R$ 0,00'}</div>
-            <div class="text-[11px] text-rose-400 mt-0.5">Máx. ${maxRed} reds seguidos</div>
-          </div>
-        `;
-      }
-
-      const verdictBox = document.getElementById('mvOverviewVerdict');
-      if (verdictBox) {
-        let status = 'Amostra insuficiente';
-        let color = 'text-amber-400';
-        if (n >= 100 && ci.low > breakevenWR) { status = '✅ EV+ ESTATISTICAMENTE VALIDADO (Limite inferior de Wilson acima do Breakeven)'; color = 'text-emerald-400'; }
-        else if (n >= 50 && overallWR > breakevenWR) { status = '⚠️ Promissor, mas o limite inferior de confiança ainda toca o Breakeven (aumente a amostra)'; color = 'text-amber-400'; }
-        else if (n >= 50) { status = '❌ Abaixo do Breakeven estatístico nesta amostra'; color = 'text-rose-400'; }
-        verdictBox.innerHTML = `<div class="font-bold ${color}">${status}</div><div class="text-xs text-slate-400 mt-1">Breakeven necessário na odd média (${formatOddBR(avgOdd)}): <strong>${breakevenWR.toFixed(2).replace('.', ',')}%</strong></div>`;
-      }
-
-      // Aba 2: Tabela de Blocos
-      const bBody = document.getElementById('mvBlocksTableBody');
-      if (bBody) {
-        bBody.innerHTML = blocks.length === 0
-          ? `<tr><td colspan="11" class="py-6 text-center text-slate-400">Nenhuma operação para agrupar em blocos.</td></tr>`
-          : blocks.map(b => `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-              <td class="py-2 px-3 font-bold">${b.label}</td>
-              <td class="py-2 px-2 text-center">${b.ops}</td>
-              <td class="py-2 px-2 text-center text-emerald-500">${b.g}</td>
-              <td class="py-2 px-2 text-center text-rose-500">${b.r}</td>
-              <td class="py-2 px-2 text-center font-semibold">${b.wr.toFixed(1).replace('.', ',')}%</td>
-              <td class="py-2 px-2 text-center ${b.dev >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${b.dev >= 0 ? '+' : ''}${b.dev.toFixed(1).replace('.', ',')}%</td>
-              <td class="py-2 px-2 text-center">${formatOddBR(b.avgOdd)}</td>
-              <td class="py-2 px-2 text-right font-bold ${b.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatCurrencyBR(b.profit)}</td>
-              <td class="py-2 px-2 text-right ${b.roi >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${b.roi.toFixed(1).replace('.', ',')}%</td>
-              <td class="py-2 px-2 text-center text-rose-400">${b.maxRed}</td>
-              <td class="py-2 px-3 text-right text-amber-400">-${formatCurrencyBR(b.maxDD)}</td>
-            </tr>
-          `).join('');
-      }
-
-      // Aba 3: Wilson
-      const wBox = document.getElementById('mvWilsonSummary');
-      if (wBox) {
-        wBox.innerHTML = `
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Winrate Observado</span>
-            <div class="text-xl font-extrabold font-mono text-sky-400 mt-1">${overallWR.toFixed(2).replace('.', ',')}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Limite Inferior (95%)</span>
-            <div class="text-xl font-extrabold font-mono ${ci.low > breakevenWR ? 'text-emerald-400' : 'text-amber-400'} mt-1">${ci.low.toFixed(2).replace('.', ',')}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Limite Superior (95%)</span>
-            <div class="text-xl font-extrabold font-mono text-emerald-400 mt-1">${ci.high.toFixed(2).replace('.', ',')}%</div>
-          </div>
-        `;
-      }
-
-      // Aba 4: Rentabilidade
-      const pCards = document.getElementById('mvProfitCards');
-      if (pCards) {
-        pCards.innerHTML = `
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Exposição Total</span>
-            <div class="text-lg font-extrabold font-mono mt-1">${formatCurrencyBR(totalExposure)}</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Lucro Líquido</span>
-            <div class="text-lg font-extrabold font-mono ${totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-1">${formatCurrencyBR(totalProfit)}</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">ROI sobre Exposição</span>
-            <div class="text-lg font-extrabold font-mono ${roi >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-1">${roi.toFixed(2).replace('.', ',')}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Breakeven (c/ comissão)</span>
-            <div class="text-lg font-extrabold font-mono text-indigo-400 mt-1">${breakevenWR.toFixed(2).replace('.', ',')}%</div>
-          </div>
-        `;
-      }
-
-      // Aba 5: Drawdown e Variância
-      const ddCards = document.getElementById('mvDrawdownCards');
-      if (ddCards) {
-        ddCards.innerHTML = `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[10px] text-slate-400 font-bold uppercase">Maior Drawdown</span>
-            <div class="text-lg font-extrabold font-mono text-rose-400 mt-1">-${formatCurrencyBR(maxDD)}</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[10px] text-slate-400 font-bold uppercase">Drawdown Atual</span>
-            <div class="text-lg font-extrabold font-mono text-amber-400 mt-1">-${formatCurrencyBR(currentDD)}</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[10px] text-slate-400 font-bold uppercase">Maior Seq. Reds</span>
-            <div class="text-lg font-extrabold font-mono text-rose-400 mt-1">${maxRed} reds</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[10px] text-slate-400 font-bold uppercase">Recuperação</span>
-            <div class="text-lg font-extrabold font-mono ${currentDD === 0 ? 'text-emerald-400' : 'text-amber-400'} mt-1">${currentDD === 0 ? 'No Topo' : formatCurrencyBR(currentDD)}</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[10px] text-slate-400 font-bold uppercase">Desvio Padrão</span>
-            <div class="text-lg font-extrabold font-mono text-sky-400 mt-1">${formatCurrencyBR(stdDev)}</div>
-          </div>
-        `;
-      }
-      if (document.getElementById('mvWorstBlockInfo')) {
-        document.getElementById('mvWorstBlockInfo').textContent = worstBlock ? `${worstBlock.label}: ${formatCurrencyBR(worstBlock.profit)} (WR ${worstBlock.wr.toFixed(1)}%)` : '-';
-        document.getElementById('mvBlockStdDevInfo').textContent = formatCurrencyBR(stdDev);
-        document.getElementById('mvBlockVarianceInfo').textContent = variance.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-      }
-
-      // Aba 6: Sobrevivência Estatística
-      const survCards = document.getElementById('mvSurvivalCards');
-      const survNote = document.getElementById('mvSurvivalNote');
-      if (survCards && survNote) {
-        const edge = overallWR - breakevenWR;
-        const pRed = Math.max(0.001, 1 - overallWR / 100);
-        const probSeq5 = Math.pow(pRed, 5) * 100;
-        const safetyMargin = ci.low - breakevenWR;
-
-        survCards.innerHTML = `
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Edge Real (WR - BE)</span>
-            <div class="text-xl font-extrabold font-mono ${edge >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-1">${edge >= 0 ? '+' : ''}${edge.toFixed(2).replace('.', ',')}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Margem de Segurança (IC Inf.)</span>
-            <div class="text-xl font-extrabold font-mono ${safetyMargin >= 0 ? 'text-emerald-400' : 'text-amber-400'} mt-1">${safetyMargin >= 0 ? '+' : ''}${safetyMargin.toFixed(2).replace('.', ',')}%</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-            <span class="text-[11px] text-slate-400 font-bold uppercase">Prob. 5 Reds Seguidos</span>
-            <div class="text-xl font-extrabold font-mono text-rose-400 mt-1">${probSeq5.toFixed(3).replace('.', ',')}%</div>
-          </div>
-        `;
-        survNote.innerHTML = safetyMargin >= 0
-          ? `<strong class="text-emerald-400">Sobrevivência Alta:</strong> Mesmo no pior cenário do intervalo de confiança de 95% (${ci.low.toFixed(2)}%), o método permanece acima do breakeven (${breakevenWR.toFixed(2)}%).`
-          : `<strong class="text-amber-400">Atenção à Variância:</strong> O limite inferior do IC 95% (${ci.low.toFixed(2)}%) está abaixo do breakeven (${breakevenWR.toFixed(2)}%). Recomenda-se gestão de banca conservadora e aumento do volume de entradas.`;
-      }
-
-      // Gráficos das abas visíveis
-      if (mvActiveTab === 'blocks') mvRenderBlocksChart(blocks);
-      if (mvActiveTab === 'winrate') mvRenderWinrateChart(blocks, overallWR, breakevenWR);
-    }
-
-    function mvRenderBlocksChart(blocks) {
-      const ctx = document.getElementById('mvBlocksProfitChart')?.getContext('2d');
-      if (!ctx) return;
-      if (mvBlocksProfitChartInst) mvBlocksProfitChartInst.destroy();
-      mvBlocksProfitChartInst = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: blocks.map(b => b.label),
-          datasets: [{
-            label: 'Lucro Líquido do Bloco (R$)',
-            data: blocks.map(b => b.profit),
-            backgroundColor: blocks.map(b => b.profit >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
-            borderRadius: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#cbd5e1' } } },
-          scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
-          }
-        }
-      });
-    }
-
-    function mvRenderWinrateChart(blocks, overallWR, breakevenWR) {
-      const ctx = document.getElementById('mvWinrateChart')?.getContext('2d');
-      if (!ctx) return;
-      if (mvWinrateChartInst) mvWinrateChartInst.destroy();
-      mvWinrateChartInst = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: blocks.map(b => b.label),
-          datasets: [
-            { label: 'Winrate do Bloco (%)', data: blocks.map(b => b.wr), borderColor: '#0ea5e9', backgroundColor: '#0ea5e933', borderWidth: 2.5, tension: 0.25 },
-            { label: 'Winrate Geral (%)', data: blocks.map(() => overallWR), borderColor: '#10b981', borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 },
-            { label: 'Breakeven (%)', data: blocks.map(() => breakevenWR), borderColor: '#f43f5e', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#cbd5e1' } } },
-          scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            y: { ticks: { color: '#94a3b8', callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.12)' } }
-          }
-        }
-      });
-    }
-
-    function mvExportReportCSV() {
-      const blockSize = mvGetBlockSize();
-      const globalComm = parseNumberBR(document.getElementById('mvGlobalCommInput')?.value) || 0;
-      const source = document.getElementById('mvSourceFilter')?.value || 'ALL';
-      const method = document.getElementById('mvMethodFilter')?.value || 'ALL';
-
-      let ops = source === 'ALL' ? [...mvSupabaseOps, ...mvExtraOps] : (source === 'SUPABASE' ? [...mvSupabaseOps] : [...mvExtraOps]);
-      if (method !== 'ALL') ops = ops.filter(o => o.method === method);
-      ops.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-
-      const lines = ['Bloco;Operacoes;Greens;Reds;Winrate_%;Odd_Media;Lucro_Liquido_RS;ROI_%;Max_Reds_Seguidos;Max_Drawdown_RS'];
-      for (let i = 0; i < ops.length; i += blockSize) {
-        const slice = ops.slice(i, i + blockSize);
-        let g = 0, p = 0, e = 0, o = 0, bc = 0, bp = 0, bdd = 0, bcr = 0, bmr = 0;
-        slice.forEach(op => {
-          const pnl = mvCalcOpProfit(op, globalComm);
-          p += pnl; e += op.stake; o += op.odd;
-          if (op.result === 'GREEN') { g++; bcr = 0; } else { bcr++; if (bcr > bmr) bmr = bcr; }
-          bc += pnl; if (bc > bp) bp = bc; if (bp - bc > bdd) bdd = bp - bc;
-        });
-        const wr = (g / slice.length) * 100;
-        const roi = e > 0 ? (p / e) * 100 : 0;
-        lines.push(`${i + 1}-${i + slice.length};${slice.length};${g};${slice.length - g};${wr.toFixed(2).replace('.', ',')};${(o / slice.length).toFixed(2).replace('.', ',')};${p.toFixed(2).replace('.', ',')};${roi.toFixed(2).replace('.', ',')};${bmr};${bdd.toFixed(2).replace('.', ',')}`);
-      }
-
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `validacao_matematica_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Relatório de Validação Matemática exportado!', 'success');
-    }
-
     window.addEventListener('DOMContentLoaded', () => {
       renderOddTableSkeletons();
       lucide.createIcons();
