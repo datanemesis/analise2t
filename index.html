@@ -597,6 +597,138 @@
       </div>
     </section>
 
+    <!-- Módulo: Validação Matemática (Laboratório Estatístico) -->
+    <section id="validationModuleSection" class="bg-white dark:bg-slate-900/90 border border-emerald-500/30 dark:border-emerald-500/25 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/70 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <i data-lucide="calculator" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+              <span>VALIDAÇÃO MATEMÁTICA</span>
+              <span class="px-2 py-0.5 text-[10px] font-mono uppercase rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Data Nemesis Lab</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Laboratório estatístico integrado às operações do Supabase + cadastro manual e importação CSV/Excel (sem duplicatas)
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span id="valOpsCountBadge" class="px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">0 operações</span>
+          <span id="valVerdictBadge" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">AGUARDANDO</span>
+        </div>
+      </div>
+
+      <!-- Barra de Submenus -->
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5 bg-white dark:bg-slate-900" id="valSubmenuBar">
+        <button type="button" data-val-tab="overview" onclick="setValidationTab('overview')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer">Visão geral</button>
+        <button type="button" data-val-tab="blocks" onclick="setValidationTab('blocks')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Blocos de operações</button>
+        <button type="button" data-val-tab="stability" onclick="setValidationTab('stability')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Estabilidade do Winrate</button>
+        <button type="button" data-val-tab="profitability" onclick="setValidationTab('profitability')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Análise de rentabilidade</button>
+        <button type="button" data-val-tab="drawdown" onclick="setValidationTab('drawdown')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Drawdown e variância</button>
+        <button type="button" data-val-tab="survival" onclick="setValidationTab('survival')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Teste de sobrevivência estatística</button>
+        <button type="button" data-val-tab="reports" onclick="setValidationTab('reports')" class="val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Relatórios</button>
+      </div>
+
+      <!-- Filtros & Importação/Cadastro do Módulo -->
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div>
+            <label for="valMethodFilter" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Método</label>
+            <select id="valMethodFilter" onchange="renderValidationModule()" class="w-full px-2.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="ALL">Todos os Métodos</option>
+              <option value="0x0">0x0</option>
+              <option value="0x1">0x1</option>
+              <option value="1x1">1x1</option>
+              <option value="2x0">2x0</option>
+              <option value="2x1">2x1</option>
+              <option value="2x2">2x2</option>
+              <option value="3x0">3x0</option>
+            </select>
+          </div>
+          <div>
+            <label for="valModalityFilter" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Modalidade</label>
+            <select id="valModalityFilter" onchange="renderValidationModule()" class="w-full px-2.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="ALL">Todas</option>
+            </select>
+          </div>
+          <div>
+            <label for="valStartDate" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Período Inicial</label>
+            <input id="valStartDate" type="date" onchange="renderValidationModule()" class="w-full px-2.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label for="valEndDate" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Período Final</label>
+            <input id="valEndDate" type="date" onchange="renderValidationModule()" class="w-full px-2.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label for="valBlockSizeSelect" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Tamanho do Bloco</label>
+            <select id="valBlockSizeSelect" onchange="toggleCustomBlockInput(); renderValidationModule();" class="w-full px-2.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="50">50 operações</option>
+              <option value="100" selected>100 operações</option>
+              <option value="200">200 operações</option>
+              <option value="500">500 operações</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </div>
+          <div id="valCustomBlockWrap" class="hidden">
+            <label for="valCustomBlockSize" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Qtd. Personalizada</label>
+            <input id="valCustomBlockSize" type="number" min="5" max="5000" value="75" oninput="renderValidationModule()" class="w-full px-2.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+        </div>
+
+        <!-- Cadastro Manual e Importação CSV/Excel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <form onsubmit="addManualOperation(event)" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-7 gap-2 items-end">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Data</label>
+              <input id="manDate" type="date" required class="w-full px-2 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Método</label>
+              <input id="manMethod" type="text" value="2x1" required class="w-full px-2 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Odd</label>
+              <input id="manOdd" type="number" step="0.01" min="1.01" value="1.25" required class="w-full px-2 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Stake (R$)</label>
+              <input id="manStake" type="number" step="1" min="1" value="1000" required class="w-full px-2 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Resultado</label>
+              <select id="manResult" class="w-full px-2 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                <option value="GREEN">GREEN</option>
+                <option value="RED">RED</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Comissão %</label>
+              <input id="manComm" type="number" step="0.1" min="0" max="50" value="0" class="w-full px-2 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            </div>
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+              + Adicionar
+            </button>
+          </form>
+
+          <div class="lg:col-span-4 flex flex-wrap items-center justify-end gap-2">
+            <label class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-600/15 hover:bg-sky-600/25 text-sky-400 border border-sky-500/30 cursor-pointer inline-flex items-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              <span>Importar CSV / TSV</span>
+              <input type="file" accept=".csv,.txt,.tsv" onchange="importOperationsFile(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="clearImportedOperations()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 cursor-pointer">
+              Limpar Extras
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo Dinâmico dos Submenus -->
+      <div id="valTabContent" class="p-4 sm:p-5 space-y-5"></div>
+    </section>
+
   </main>
 
   <!-- Modal: Jogos por Odd -->
@@ -1183,161 +1315,32 @@
       renderMonthlySummary(inRangeMatches, stake, rule);
       updateDetailedDaySelectors(inRangeMatches);
       renderDetailedDayMatches();
+      renderValidationModule();
       updateComparisonChart();
       updateDailyEvolutionChart(inRangeMatches, stake, rule);
     }
 
     // =========================================================================
-    // CARD DETALHADO POR DIA E POR MÉTODO
+    // TABELA MENSAL, DETALHAMENTO DIÁRIO, GRÁFICOS, MODAIS E EXPORTAÇÃO
     // =========================================================================
     let currentDetailMatches = [];
 
-    function updateDetailedDaySelectors(inRangeMatches) {
-      const daySelect = document.getElementById('detailDaySelect');
-      const prevDay = daySelect.value;
-
-      const dates = [...new Set(inRangeMatches.map(m => m.date))].sort((a, b) => {
-        return parseDateSortKeyAndLabel(b).key.localeCompare(parseDateSortKeyAndLabel(a).key);
-      });
-
-      daySelect.innerHTML = '<option value="ALL">Todos os Dias</option>' +
-        dates.map(d => {
-          const info = parseDateSortKeyAndLabel(d);
-          return `<option value="${escapeHtml(d)}">${escapeHtml(info.label)} (${escapeHtml(d)})</option>`;
-        }).join('');
-
-      if (dates.includes(prevDay)) {
-        daySelect.value = prevDay;
-      } else if (dates.length > 0) {
-        daySelect.value = dates[0];
-      }
-
-      currentDetailMatches = inRangeMatches;
-    }
-
-    function renderDetailedDayMatches() {
-      const container = document.getElementById('detailedDayMatchesBody');
-      const badge = document.getElementById('detailDaySummaryBadge');
-      if (!container || !badge) return;
-
-      const selectedDay = document.getElementById('detailDaySelect').value;
-      const selectedMethod = document.getElementById('detailMethodSelect').value;
-      const stake = Math.max(1, parseNumberBR(document.getElementById('stakeInput').value) || 1000);
-      const rule = document.getElementById('ruleSelect').value;
-
-      const filtered = currentDetailMatches.filter(m => {
-        if (selectedDay !== 'ALL' && m.date !== selectedDay) return false;
-        if (selectedMethod !== 'ALL' && m.htType !== selectedMethod) return false;
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        badge.textContent = '0 jogos • R$ 0,00';
-        container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Nenhum jogo encontrado para o dia e método selecionados.</div>`;
-        return;
-      }
-
-      let totalProfit = 0;
-      let totalG = 0;
-      let totalR = 0;
-
-      // Agrupa por Método (HT)
-      const byMethod = new Map();
-      filtered.forEach(m => {
-        const green = isMatchGreen(m, rule);
-        const delta = green ? stake * (m.oddFt - 1) : -stake;
-        totalProfit += delta;
-        if (green) totalG++; else totalR++;
-
-        if (!byMethod.has(m.htType)) {
-          byMethod.set(m.htType, { type: m.htType, games: [], g: 0, r: 0, profit: 0 });
-        }
-        const grp = byMethod.get(m.htType);
-        grp.games.push({ ...m, green, delta });
-        if (green) grp.g++; else grp.r++;
-        grp.profit += delta;
-      });
-
-      const wr = filtered.length > 0 ? ((totalG / filtered.length) * 100).toFixed(1).replace('.', ',') : '0,0';
-      const totSign = totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400';
-      badge.className = `px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 ${totSign}`;
-      badge.textContent = `${filtered.length} jogos (${totalG}G/${totalR}R • ${wr}%) • ${formatCurrencyBR(totalProfit)}`;
-
-      const orderedTypes = SCORE_TYPES.filter(t => byMethod.has(t));
-
-      container.innerHTML = orderedTypes.map(type => {
-        const grp = byMethod.get(type);
-        const cfg = SCORE_CONFIG[type];
-        const grpProfitCls = grp.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
-
-        const rowsHtml = grp.games.map(m => `
-          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-            <td class="py-2 px-3 text-xs font-mono whitespace-nowrap">${escapeHtml(m.date)} <span class="text-slate-400">${escapeHtml(m.time)}</span></td>
-            <td class="py-2 px-3 text-xs text-slate-400">${escapeHtml(m.league)}</td>
-            <td class="py-2 px-3 text-xs sm:text-sm font-medium">${escapeHtml(m.home)} <span class="text-slate-500">x</span> ${escapeHtml(m.away)}</td>
-            <td class="py-2 px-3 text-center text-xs font-mono">${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</td>
-            <td class="py-2 px-3 text-center text-xs font-mono font-semibold">@${formatOddBR(m.oddFt)}</td>
-            <td class="py-2 px-3 text-center">
-              <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold ${m.green ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">
-                ${m.green ? 'GREEN' : 'RED'}
-              </span>
-            </td>
-            <td class="py-2 px-3 text-right text-xs sm:text-sm font-mono font-bold ${m.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
-              ${formatCurrencyBR(m.delta)}
-            </td>
-          </tr>
-        `).join('');
-
-        return `
-          <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-4 py-2.5 bg-slate-100/80 dark:bg-slate-850 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full" style="background:${cfg.hex}"></span>
-                <span class="text-xs sm:text-sm font-bold font-mono">${cfg.label}</span>
-                <span class="text-xs text-slate-400 font-mono">(${grp.games.length} jogos • ${grp.g}G / ${grp.r}R)</span>
-              </div>
-              <div class="text-xs sm:text-sm font-mono font-extrabold ${grpProfitCls}">
-                Subtotal: ${formatCurrencyBR(grp.profit)}
-              </div>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-900/60">
-                    <th class="py-2 px-3">Data/Hora</th>
-                    <th class="py-2 px-3">Liga</th>
-                    <th class="py-2 px-3">Partida</th>
-                    <th class="py-2 px-3 text-center">HT→FT</th>
-                    <th class="py-2 px-3 text-center">Odd</th>
-                    <th class="py-2 px-3 text-center">Status</th>
-                    <th class="py-2 px-3 text-right">Lucro/Perda</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">${rowsHtml}</tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // TABELA MENSAL COM BOTÃO DE OLHO
-    // =========================================================================
     function toggleMonthlyMethod(type) {
       if (hiddenMonthlyMethods.has(type)) hiddenMonthlyMethods.delete(type);
       else hiddenMonthlyMethods.add(type);
 
       const icon = document.getElementById(`monthEyeIcon${type}`);
       const btn = document.getElementById(`monthToggleBtn${type}`);
-      if (hiddenMonthlyMethods.has(type)) {
-        icon.setAttribute('data-lucide', 'eye-off');
-        btn.classList.add('opacity-40', 'line-through');
-      } else {
-        icon.setAttribute('data-lucide', 'eye');
-        btn.classList.remove('opacity-40', 'line-through');
+      if (icon && btn) {
+        if (hiddenMonthlyMethods.has(type)) {
+          icon.setAttribute('data-lucide', 'eye-off');
+          btn.classList.add('opacity-40', 'line-through');
+        } else {
+          icon.setAttribute('data-lucide', 'eye');
+          btn.classList.remove('opacity-40', 'line-through');
+        }
+        lucide.createIcons();
       }
-      lucide.createIcons();
       recalculateAll();
     }
 
@@ -1423,6 +1426,7 @@
       let grandTotal = 0;
       SCORE_TYPES.forEach(t => {
         const el = document.getElementById(`monthFoot${t}`);
+        if (!el) return;
         if (isHidden(t)) {
           el.textContent = 'Oculto';
           el.className = 'py-3.5 px-3 text-right text-slate-400/40 line-through select-none';
@@ -1443,9 +1447,128 @@
       applyProfitColor(fTot, grandTotal);
     }
 
-    // =========================================================================
-    // GRÁFICOS (CHART.JS)
-    // =========================================================================
+    function updateDetailedDaySelectors(inRangeMatches) {
+      const daySelect = document.getElementById('detailDaySelect');
+      if (!daySelect) return;
+      const prevDay = daySelect.value;
+
+      const dates = [...new Set(inRangeMatches.map(m => m.date))].sort((a, b) => {
+        return parseDateSortKeyAndLabel(b).key.localeCompare(parseDateSortKeyAndLabel(a).key);
+      });
+
+      daySelect.innerHTML = '<option value="ALL">Todos os Dias</option>' +
+        dates.map(d => {
+          const info = parseDateSortKeyAndLabel(d);
+          return `<option value="${escapeHtml(d)}">${escapeHtml(info.label)}</option>`;
+        }).join('');
+
+      if (dates.includes(prevDay)) daySelect.value = prevDay;
+      else if (dates.length > 0) daySelect.value = dates[0];
+
+      currentDetailMatches = inRangeMatches;
+    }
+
+    function renderDetailedDayMatches() {
+      const container = document.getElementById('detailedDayMatchesBody');
+      const badge = document.getElementById('detailDaySummaryBadge');
+      if (!container || !badge) return;
+
+      const selectedDay = document.getElementById('detailDaySelect').value;
+      const selectedMethod = document.getElementById('detailMethodSelect').value;
+      const stake = Math.max(1, parseNumberBR(document.getElementById('stakeInput').value) || 1000);
+      const rule = document.getElementById('ruleSelect').value;
+
+      const filtered = currentDetailMatches.filter(m => {
+        if (selectedDay !== 'ALL' && m.date !== selectedDay) return false;
+        if (selectedMethod !== 'ALL' && m.htType !== selectedMethod) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        badge.textContent = '0 jogos • R$ 0,00';
+        container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Nenhum jogo encontrado para o dia e método selecionados.</div>`;
+        return;
+      }
+
+      let totalProfit = 0, totalG = 0, totalR = 0;
+      const byMethod = new Map();
+
+      filtered.forEach(m => {
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+        totalProfit += delta;
+        if (green) totalG++; else totalR++;
+
+        if (!byMethod.has(m.htType)) {
+          byMethod.set(m.htType, { type: m.htType, games: [], g: 0, r: 0, profit: 0 });
+        }
+        const grp = byMethod.get(m.htType);
+        grp.games.push({ ...m, green, delta });
+        if (green) grp.g++; else grp.r++;
+        grp.profit += delta;
+      });
+
+      const wr = ((totalG / filtered.length) * 100).toFixed(1).replace('.', ',');
+      const totSign = totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+      badge.className = `px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 ${totSign}`;
+      badge.textContent = `${filtered.length} jogos (${totalG}G/${totalR}R • ${wr}%) • ${formatCurrencyBR(totalProfit)}`;
+
+      const orderedTypes = SCORE_TYPES.filter(t => byMethod.has(t));
+      container.innerHTML = orderedTypes.map(type => {
+        const grp = byMethod.get(type);
+        const cfg = SCORE_CONFIG[type];
+        const grpProfitCls = grp.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const rowsHtml = grp.games.map(m => `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+            <td class="py-2 px-3 text-xs font-mono whitespace-nowrap">${escapeHtml(parseDateSortKeyAndLabel(m.date).label)} <span class="text-slate-400">${escapeHtml(m.time)}</span></td>
+            <td class="py-2 px-3 text-xs text-slate-400">${escapeHtml(m.league)}</td>
+            <td class="py-2 px-3 text-xs sm:text-sm font-medium">${escapeHtml(m.home)} <span class="text-slate-500">x</span> ${escapeHtml(m.away)}</td>
+            <td class="py-2 px-3 text-center text-xs font-mono">${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</td>
+            <td class="py-2 px-3 text-center text-xs font-mono font-semibold">@${formatOddBR(m.oddFt)}</td>
+            <td class="py-2 px-3 text-center">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold ${m.green ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">
+                ${m.green ? 'GREEN' : 'RED'}
+              </span>
+            </td>
+            <td class="py-2 px-3 text-right text-xs sm:text-sm font-mono font-bold ${m.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+              ${formatCurrencyBR(m.delta)}
+            </td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-100/80 dark:bg-slate-850 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${cfg.hex}"></span>
+                <span class="text-xs sm:text-sm font-bold font-mono">${cfg.label}</span>
+                <span class="text-xs text-slate-400 font-mono">(${grp.games.length} jogos • ${grp.g}G / ${grp.r}R)</span>
+              </div>
+              <div class="text-xs sm:text-sm font-mono font-extrabold ${grpProfitCls}">
+                Subtotal: ${formatCurrencyBR(grp.profit)}
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-900/60">
+                    <th class="py-2 px-3">Data/Hora</th>
+                    <th class="py-2 px-3">Liga</th>
+                    <th class="py-2 px-3">Partida</th>
+                    <th class="py-2 px-3 text-center">HT→FT</th>
+                    <th class="py-2 px-3 text-center">Odd</th>
+                    <th class="py-2 px-3 text-center">Status</th>
+                    <th class="py-2 px-3 text-right">Lucro/Perda</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function setChartMode(mode) {
       chartMode = mode;
       document.getElementById('chartBarBtn').className = mode === 'bar'
@@ -1458,6 +1581,8 @@
     }
 
     function updateComparisonChart() {
+      const canvas = document.getElementById('comparisonChart');
+      if (!canvas) return;
       const allCents = new Set();
       SCORE_TYPES.forEach(t => summaries[t].forEach(r => allCents.add(Math.round(r.odd * 100))));
       const sortedOdds = [...allCents].sort((a, b) => a - b).map(c => c / 100);
@@ -1477,7 +1602,7 @@
         };
       });
 
-      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      const ctx = canvas.getContext('2d');
       if (comparisonChartInstance) comparisonChartInstance.destroy();
       comparisonChartInstance = new Chart(ctx, {
         type: chartMode,
@@ -1488,9 +1613,7 @@
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
-            tooltip: {
-              callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` }
-            }
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` } }
           },
           scales: {
             x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
@@ -1512,6 +1635,8 @@
     }
 
     function updateDailyEvolutionChart(inRangeMatches, stake, rule) {
+      const canvas = document.getElementById('dailyEvolutionChart');
+      if (!canvas) return;
       const dayMap = new Map();
       inRangeMatches.forEach(m => {
         const info = parseDateSortKeyAndLabel(m.date);
@@ -1539,19 +1664,11 @@
         let dayAll = 0;
         SCORE_TYPES.forEach(t => {
           dayAll += d[`p${t}`];
-          if (evolutionMode === 'cumulative') {
-            acc[t] += d[`p${t}`];
-            series[t].push(acc[t]);
-          } else {
-            series[t].push(d[`p${t}`]);
-          }
+          if (evolutionMode === 'cumulative') { acc[t] += d[`p${t}`]; series[t].push(acc[t]); }
+          else series[t].push(d[`p${t}`]);
         });
-        if (evolutionMode === 'cumulative') {
-          acc.all += dayAll;
-          series.all.push(acc.all);
-        } else {
-          series.all.push(dayAll);
-        }
+        if (evolutionMode === 'cumulative') { acc.all += dayAll; series.all.push(acc.all); }
+        else series.all.push(dayAll);
       });
 
       const datasets = SCORE_TYPES.map(t => ({
@@ -1560,7 +1677,7 @@
         borderColor: SCORE_CONFIG[t].hex,
         backgroundColor: SCORE_CONFIG[t].hex + '40',
         borderWidth: 2,
-        pointRadius: 3.5,
+        pointRadius: 3,
         tension: 0.25
       }));
       datasets.push({
@@ -1573,7 +1690,7 @@
         tension: 0.25
       });
 
-      const ctx = document.getElementById('dailyEvolutionChart').getContext('2d');
+      const ctx = canvas.getContext('2d');
       if (dailyEvolutionChartInstance) dailyEvolutionChartInstance.destroy();
       dailyEvolutionChartInstance = new Chart(ctx, {
         type: evolutionMode === 'cumulative' ? 'line' : 'bar',
@@ -1584,48 +1701,7 @@
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
-            tooltip: {
-              callbacks: {
-                afterTitle: (items) => {
-                  const idx = items[0]?.dataIndex;
-                  if (idx === undefined || !currentEvolutionDays[idx]) return '';
-                  const d = currentEvolutionDays[idx];
-                  const chart = items[0].chart;
-                  const visibleSet = new Set();
-                  chart.data.datasets.forEach((ds, i) => {
-                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
-                  });
-                  const showAll = visibleSet.has('Combinado Total (R$)');
-                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
-                  return activeTypes.map(t => `${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R`).join(' | ');
-                },
-                label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}`,
-                afterBody: (items) => {
-                  const idx = items[0]?.dataIndex;
-                  if (idx === undefined || !currentEvolutionDays[idx]) return [];
-                  const d = currentEvolutionDays[idx];
-                  const chart = items[0].chart;
-                  const visibleSet = new Set();
-                  chart.data.datasets.forEach((ds, i) => {
-                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
-                  });
-                  const showAll = visibleSet.has('Combinado Total (R$)');
-                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
-                  const filteredMatches = d.matches.filter(m => activeTypes.includes(m.htType));
-                  const lines = [''];
-                  activeTypes.forEach(t => {
-                    const mType = filteredMatches.filter(m => m.htType === t);
-                    if (mType.length === 0) return;
-                    lines.push(`▸ ${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R | Subtotal: ${formatCurrencyBR(d[`p${t}`])}`);
-                    mType.forEach(m => {
-                      const icon = m.green ? '✅' : '❌';
-                      lines.push(`  ${icon} ${m.home} x ${m.away} (${m.ftHome}x${m.ftAway} @${formatOddBR(m.oddFt)}): ${formatCurrencyBR(m.delta)}`);
-                    });
-                  });
-                  return lines;
-                }
-              }
-            }
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` } }
           },
           scales: {
             x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
@@ -1635,18 +1711,14 @@
       });
     }
 
-    // =========================================================================
-    // MODAIS
-    // =========================================================================
     function openMatchesModal(htType, oddValue) {
       const row = summaries[htType].find(r => Math.abs(r.odd - oddValue) < 0.001);
       if (!row) return;
       document.getElementById('matchesModalTitle').textContent = `Jogos ${htType} — Odd ${formatOddBR(oddValue)}`;
       document.getElementById('matchesModalSubtitle').textContent = `${row.games} entradas • ${row.green} Greens • ${row.red} Reds • Lucro: ${formatCurrencyBR(row.profit)}`;
-      const tbody = document.getElementById('matchesModalBody');
-      tbody.innerHTML = row.matches.map(m => `
+      document.getElementById('matchesModalBody').innerHTML = row.matches.map(m => `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-          <td class="py-2 px-2 whitespace-nowrap">${escapeHtml(m.date)} <span class="text-slate-400 text-[10px]">${escapeHtml(m.time)}</span></td>
+          <td class="py-2 px-2 whitespace-nowrap">${escapeHtml(parseDateSortKeyAndLabel(m.date).label)}</td>
           <td class="py-2 px-2 text-slate-400">${escapeHtml(m.league)}</td>
           <td class="py-2 px-2 font-sans font-medium">${escapeHtml(m.home)} x ${escapeHtml(m.away)}</td>
           <td class="py-2 px-2 text-center">${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</td>
@@ -1689,7 +1761,7 @@
         const wr = games > 0 ? ((dayG / games) * 100).toFixed(1).replace('.', ',') : '0,0';
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-            <td class="py-2.5 px-4 font-semibold">${escapeHtml(d.label)} <span class="text-[11px] text-slate-400">(${escapeHtml(d.fullDate)})</span></td>
+            <td class="py-2.5 px-4 font-semibold">${escapeHtml(d.label)}</td>
             ${SCORE_TYPES.map(t => `<td class="py-2.5 px-2.5 text-right">${formatDayCell(d[`p${t}`], t)}</td>`).join('')}
             <td class="py-2.5 px-3 text-center">${games} <span class="text-xs text-slate-400">(${dayG}G/${dayR}R)</span></td>
             <td class="py-2.5 px-3 text-center">${wr}%</td>
@@ -1706,9 +1778,6 @@
       document.getElementById('dailyMonthModal').classList.add('hidden');
     }
 
-    // =========================================================================
-    // EXPORTAR CSV COM PROMPT PARA I.A.
-    // =========================================================================
     function exportSummaryCSV() {
       if (!allParsedMatches.length) {
         showToast('Nenhum dado carregado para exportar.', 'error');
@@ -1726,18 +1795,12 @@
       });
 
       const lines = ['Metodo;Jogos;Greens;Reds;Winrate_%;Lucro_RS;ROI_%;Max_Reds_Seguidos;Maior_Drawdown_RS'];
-      let promptParts = [];
-
       SCORE_TYPES.forEach(t => {
         const r = getOddRangeForType(t);
         const matches = baseFiltered.filter(m => m.htType === t && m.oddFt >= r.min - 0.0001 && m.oddFt <= r.max + 0.0001);
         const st = computeChronologicalStats(matches, stake, rule);
         lines.push(`${t};${st.games};${st.greens};${st.reds};${st.winrate.toFixed(2).replace('.', ',')};${st.profit.toFixed(2).replace('.', ',')};${st.roi.toFixed(2).replace('.', ',')};${st.maxRedStreak};${st.maxDrawdown.toFixed(2).replace('.', ',')}`);
-        promptParts.push(`${t} (${formatOddBR(r.min)}-${formatOddBR(r.max)}): ${st.games} jogos, ${st.greens}G/${st.reds}R (${st.winrate.toFixed(1)}%), Lucro ${formatCurrencyBR(st.profit)}, ROI ${st.roi.toFixed(2)}%, Max Reds Seguidos ${st.maxRedStreak}, Drawdown ${formatCurrencyBR(st.maxDrawdown)}`);
       });
-
-      lines.push('');
-      lines.push(`PROMPT PARA IA: Analise estes resultados HT/FT (stake R$ ${stake}). Diga quais metodos estao em EV+, quais devo continuar, otimizar ou descontinuar e avalie o risco/drawdown. Resumo -> ${promptParts.join(' | ')}`);
 
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1748,13 +1811,593 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('CSV exportado com resumo e prompt para I.A.!', 'success');
+      showToast('CSV exportado com sucesso!', 'success');
+    }
+
+    // =========================================================================
+    // MÓDULO DE VALIDAÇÃO MATEMÁTICA (DATA NEMESIS)
+    // =========================================================================
+    const VAL_STORAGE_KEY = 'datanemesis_val_extra_ops_v1';
+    let activeValidationTab = 'overview';
+    let extraOperations = [];
+    let valBlockChartInstance = null;
+
+    function loadExtraOperations() {
+      try {
+        const raw = localStorage.getItem(VAL_STORAGE_KEY);
+        extraOperations = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        extraOperations = [];
+      }
+    }
+
+    function saveExtraOperations() {
+      try {
+        localStorage.setItem(VAL_STORAGE_KEY, JSON.stringify(extraOperations));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function toggleCustomBlockInput() {
+      const sel = document.getElementById('valBlockSizeSelect').value;
+      const wrap = document.getElementById('valCustomBlockWrap');
+      wrap.classList.toggle('hidden', sel !== 'custom');
+    }
+
+    function getValidationBlockSize() {
+      const sel = document.getElementById('valBlockSizeSelect').value;
+      if (sel === 'custom') {
+        return Math.max(5, parseInt(document.getElementById('valCustomBlockSize').value, 10) || 100);
+      }
+      return Math.max(5, parseInt(sel, 10) || 100);
+    }
+
+    function setValidationTab(tab) {
+      activeValidationTab = tab;
+      document.querySelectorAll('#valSubmenuBar .val-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.valTab === tab;
+        btn.className = isActive
+          ? 'val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+          : 'val-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      });
+      renderValidationModule();
+    }
+
+    function buildOperationId(op) {
+      return `${op.isoDate}|${op.method}|${op.modality}|${Number(op.odd).toFixed(2)}|${op.result}|${op.matchKey || ''}`;
+    }
+
+    function getCombinedOperations(stake, rule) {
+      const seen = new Set();
+      const ops = [];
+
+      // 1. Operações já carregadas do Supabase (DATA NEMESIS)
+      allParsedMatches.forEach((m, idx) => {
+        const green = isMatchGreen(m, rule);
+        const gross = green ? stake * (m.oddFt - 1) : -stake;
+        const info = parseDateSortKeyAndLabel(m.date);
+        const op = {
+          id: `db-${m.rowIndex}-${idx}`,
+          isoDate: info.key,
+          dateBr: info.label,
+          method: m.htType,
+          modality: m.league || 'HT/FT',
+          odd: m.oddFt,
+          stake,
+          result: green ? 'GREEN' : 'RED',
+          commissionPct: 0,
+          netProfit: gross,
+          source: 'Supabase',
+          matchKey: `${m.home}x${m.away}`
+        };
+        const dedup = buildOperationId(op);
+        if (!seen.has(dedup)) {
+          seen.add(dedup);
+          ops.push(op);
+        }
+      });
+
+      // 2. Operações manuais / importadas (sem duplicar)
+      extraOperations.forEach(op => {
+        const dedup = buildOperationId(op);
+        if (!seen.has(dedup)) {
+          seen.add(dedup);
+          ops.push(op);
+        }
+      });
+
+      return ops.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+    }
+
+    function addManualOperation(event) {
+      event.preventDefault();
+      const isoDate = document.getElementById('manDate').value || new Date().toISOString().slice(0, 10);
+      const method = (document.getElementById('manMethod').value || '2x1').trim();
+      const odd = parseFloat(document.getElementById('manOdd').value) || 1.25;
+      const stake = parseFloat(document.getElementById('manStake').value) || 1000;
+      const result = document.getElementById('manResult').value === 'RED' ? 'RED' : 'GREEN';
+      const commPct = Math.max(0, parseFloat(document.getElementById('manComm').value) || 0);
+
+      const gross = result === 'GREEN' ? stake * (odd - 1) : -stake;
+      const comm = gross > 0 ? gross * (commPct / 100) : 0;
+      const parts = isoDate.split('-');
+      const dateBr = parts.length === 3 ? `${parts[2]}/${parts[1]}` : isoDate;
+
+      const op = {
+        id: `man-${Date.now()}`,
+        isoDate,
+        dateBr,
+        method,
+        modality: 'Manual',
+        odd,
+        stake,
+        result,
+        commissionPct: commPct,
+        netProfit: gross - comm,
+        source: 'Manual',
+        matchKey: `manual-${Date.now()}`
+      };
+
+      extraOperations.push(op);
+      saveExtraOperations();
+      renderValidationModule();
+      showToast('Operação manual adicionada ao validador!', 'success');
+    }
+
+    function importOperationsFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target?.result || '');
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return;
+        const sep = lines[0].includes(';') ? ';' : ',';
+        let added = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+          const isoDate = (cols[0] || new Date().toISOString().slice(0, 10)).slice(0, 10);
+          const method = cols[1] || '2x1';
+          const modality = cols[2] || 'CSV';
+          const odd = parseNumberBR(cols[3]) || 1.25;
+          const stake = parseNumberBR(cols[4]) || 1000;
+          const result = (cols[5] || '').toUpperCase() === 'RED' ? 'RED' : 'GREEN';
+          const commPct = parseNumberBR(cols[6]) || 0;
+          const gross = result === 'GREEN' ? stake * (odd - 1) : -stake;
+          const comm = gross > 0 ? gross * (commPct / 100) : 0;
+          const parts = isoDate.split('-');
+          const dateBr = parts.length === 3 ? `${parts[2]}/${parts[1]}` : isoDate;
+
+          const op = {
+            id: `csv-${i}-${Date.now()}`,
+            isoDate,
+            dateBr,
+            method,
+            modality,
+            odd,
+            stake,
+            result,
+            commissionPct: commPct,
+            netProfit: gross - comm,
+            source: 'CSV',
+            matchKey: `csv-${i}`
+          };
+          const dedup = buildOperationId(op);
+          const exists = extraOperations.some(ex => buildOperationId(ex) === dedup);
+          if (!exists) {
+            extraOperations.push(op);
+            added++;
+          }
+        }
+        saveExtraOperations();
+        renderValidationModule();
+        showToast(`${added} operação(ões) importada(s) sem duplicatas!`, 'success');
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function clearImportedOperations() {
+      extraOperations = [];
+      saveExtraOperations();
+      renderValidationModule();
+      showToast('Operações manuais/CSV removidas.', 'info');
+    }
+
+    // Intervalo de Confiança de Wilson (95%)
+    function wilsonConfidenceInterval(greens, total, z = 1.96) {
+      if (total <= 0) return { low: 0, high: 0 };
+      const p = greens / total;
+      const z2 = z * z;
+      const denom = 1 + z2 / total;
+      const center = p + z2 / (2 * total);
+      const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * total)) / total);
+      return {
+        low: Math.max(0, ((center - margin) / denom) * 100),
+        high: Math.min(100, ((center + margin) / denom) * 100)
+      };
+    }
+
+    function computeValidationStats(ops, blockSize) {
+      const total = ops.length;
+      let greens = 0, reds = 0, profit = 0, exposure = 0, sumOdd = 0;
+      let cum = 0, peak = 0, maxDD = 0, curRed = 0, maxRedStreak = 0;
+
+      ops.forEach(op => {
+        if (op.result === 'GREEN') { greens++; curRed = 0; }
+        else { reds++; curRed++; if (curRed > maxRedStreak) maxRedStreak = curRed; }
+        profit += op.netProfit;
+        exposure += op.stake;
+        sumOdd += op.odd;
+        cum += op.netProfit;
+        if (cum > peak) peak = cum;
+        const dd = peak - cum;
+        if (dd > maxDD) maxDD = dd;
+      });
+
+      const currentDD = Math.max(0, peak - cum);
+      const recovery = maxDD > 0 ? Math.min(100, ((maxDD - currentDD) / maxDD) * 100) : 100;
+      const winrate = total > 0 ? (greens / total) * 100 : 0;
+      const roi = exposure > 0 ? (profit / exposure) * 100 : 0;
+      const avgOdd = total > 0 ? sumOdd / total : 0;
+      const wilson = wilsonConfidenceInterval(greens, total);
+
+      // Blocos
+      const blocks = [];
+      for (let i = 0; i < total; i += blockSize) {
+        const slice = ops.slice(i, i + blockSize);
+        let bG = 0, bR = 0, bP = 0, bExp = 0, bOdd = 0, bCum = 0, bPeak = 0, bDD = 0, bCurRed = 0, bMaxRed = 0;
+        slice.forEach(op => {
+          if (op.result === 'GREEN') { bG++; bCurRed = 0; }
+          else { bR++; bCurRed++; if (bCurRed > bMaxRed) bMaxRed = bCurRed; }
+          bP += op.netProfit;
+          bExp += op.stake;
+          bOdd += op.odd;
+          bCum += op.netProfit;
+          if (bCum > bPeak) bPeak = bCum;
+          const dd = bPeak - bCum;
+          if (dd > bDD) bDD = dd;
+        });
+        const bTotal = slice.length;
+        const bWR = bTotal > 0 ? (bG / bTotal) * 100 : 0;
+        const bROI = bExp > 0 ? (bP / bExp) * 100 : 0;
+        const bWilson = wilsonConfidenceInterval(bG, bTotal);
+        blocks.push({
+          index: blocks.length + 1,
+          total: bTotal,
+          greens: bG,
+          reds: bR,
+          winrate: bWR,
+          deviationWR: bWR - winrate,
+          profit: bP,
+          roi: bROI,
+          avgOdd: bTotal > 0 ? bOdd / bTotal : 0,
+          maxRedStreak: bMaxRed,
+          maxDD: bDD,
+          wilsonLow: bWilson.low,
+          wilsonHigh: bWilson.high
+        });
+      }
+
+      // Variância e desvio padrão entre blocos
+      const meanBlockProfit = blocks.length > 0 ? blocks.reduce((s, b) => s + b.profit, 0) / blocks.length : 0;
+      const variance = blocks.length > 1
+        ? blocks.reduce((s, b) => s + Math.pow(b.profit - meanBlockProfit, 2), 0) / (blocks.length - 1)
+        : 0;
+      const stdDev = Math.sqrt(variance);
+      const worstBlock = blocks.length > 0 ? blocks.reduce((min, b) => b.profit < min.profit ? b : min, blocks[0]) : null;
+
+      return {
+        total, greens, reds, winrate, roi, avgOdd, profit, exposure,
+        maxDD, currentDD, recovery, maxRedStreak, wilson, blocks,
+        variance, stdDev, worstBlock
+      };
+    }
+
+    function renderValidationModule() {
+      const content = document.getElementById('valTabContent');
+      if (!content) return;
+
+      const stake = Math.max(1, parseNumberBR(document.getElementById('stakeInput').value) || 1000);
+      const rule = document.getElementById('ruleSelect').value;
+      const allOps = getCombinedOperations(stake, rule);
+
+      // Popula modalidades
+      const modSelect = document.getElementById('valModalityFilter');
+      const prevMod = modSelect.value;
+      const modalities = [...new Set(allOps.map(o => o.modality))].sort();
+      modSelect.innerHTML = '<option value="ALL">Todas</option>' +
+        modalities.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      if (modalities.includes(prevMod)) modSelect.value = prevMod;
+
+      const methodFilter = document.getElementById('valMethodFilter').value;
+      const modalityFilter = document.getElementById('valModalityFilter').value;
+      const startDate = document.getElementById('valStartDate').value;
+      const endDate = document.getElementById('valEndDate').value;
+
+      const filtered = allOps.filter(op => {
+        if (methodFilter !== 'ALL' && op.method !== methodFilter) return false;
+        if (modalityFilter !== 'ALL' && op.modality !== modalityFilter) return false;
+        if (startDate && op.isoDate < startDate) return false;
+        if (endDate && op.isoDate > endDate) return false;
+        return true;
+      });
+
+      const blockSize = getValidationBlockSize();
+      const st = computeValidationStats(filtered, blockSize);
+
+      document.getElementById('valOpsCountBadge').textContent = `${st.total} operações (${st.blocks.length} blocos)`;
+      const verdictBadge = document.getElementById('valVerdictBadge');
+      if (st.total >= 50 && st.roi > 0 && st.wilson.low >= (st.avgOdd > 1 ? (100 / st.avgOdd) * 0.85 : 0)) {
+        verdictBadge.textContent = 'APROVADO ESTATISTICAMENTE';
+        verdictBadge.className = 'px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold';
+      } else if (st.roi > 0) {
+        verdictBadge.textContent = 'EM VALIDAÇÃO (EV+)';
+        verdictBadge.className = 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold';
+      } else {
+        verdictBadge.textContent = 'ATENÇÃO / NEGATIVO';
+        verdictBadge.className = 'px-3 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold';
+      }
+
+      if (activeValidationTab === 'overview') {
+        content.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">Winrate (WR)</div>
+              <div class="text-xl font-extrabold font-mono mt-1 text-emerald-400">${st.winrate.toFixed(2)}%</div>
+              <div class="text-[11px] text-slate-500">${st.greens}G / ${st.reds}R</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">Wilson 95% IC</div>
+              <div class="text-sm font-extrabold font-mono mt-2 text-sky-400">${st.wilson.low.toFixed(1)}% – ${st.wilson.high.toFixed(1)}%</div>
+              <div class="text-[11px] text-slate-500">Intervalo de confiança</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">ROI Exposição</div>
+              <div class="text-xl font-extrabold font-mono mt-1 ${st.roi >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${st.roi.toFixed(2)}%</div>
+              <div class="text-[11px] text-slate-500">${formatCurrencyBR(st.profit)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">Drawdown Máx.</div>
+              <div class="text-xl font-extrabold font-mono mt-1 text-rose-400">-${formatCurrencyBR(st.maxDD)}</div>
+              <div class="text-[11px] text-slate-500">Atual: -${formatCurrencyBR(st.currentDD)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">Máx. Reds Seg.</div>
+              <div class="text-xl font-extrabold font-mono mt-1 text-amber-400">${st.maxRedStreak}</div>
+              <div class="text-[11px] text-slate-500">Odd Média: ${formatOddBR(st.avgOdd)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">Recuperação</div>
+              <div class="text-xl font-extrabold font-mono mt-1 text-indigo-400">${st.recovery.toFixed(1)}%</div>
+              <div class="text-[11px] text-slate-500">DP Blocos: ${formatCurrencyBR(st.stdDev)}</div>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="valBlockChart"></canvas>
+          </div>
+        `;
+        renderValidationBlockChart(st.blocks);
+      } else if (activeValidationTab === 'blocks') {
+        content.innerHTML = `
+          <div class="relative h-64 w-full mb-4">
+            <canvas id="valBlockChart"></canvas>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse whitespace-nowrap font-mono">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-850 text-slate-400 uppercase text-[10px]">
+                  <th class="py-2.5 px-3">Bloco</th>
+                  <th class="py-2.5 px-3 text-center">Ops</th>
+                  <th class="py-2.5 px-3 text-center">G / R</th>
+                  <th class="py-2.5 px-3 text-center">WR</th>
+                  <th class="py-2.5 px-3 text-center">Desvio WR</th>
+                  <th class="py-2.5 px-3 text-center">Wilson 95%</th>
+                  <th class="py-2.5 px-3 text-right">Lucro</th>
+                  <th class="py-2.5 px-3 text-right">ROI</th>
+                  <th class="py-2.5 px-3 text-center">Odd Méd.</th>
+                  <th class="py-2.5 px-3 text-center">Máx Reds</th>
+                  <th class="py-2.5 px-3 text-right">DD Bloco</th>
+                  <th class="py-2.5 px-3 text-right">vs Geral</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                ${st.blocks.map(b => {
+                  const diff = b.profit - (st.blocks.length ? st.profit / st.blocks.length : 0);
+                  return `
+                    <tr>
+                      <td class="py-2 px-3 font-bold">#${b.index}</td>
+                      <td class="py-2 px-3 text-center">${b.total}</td>
+                      <td class="py-2 px-3 text-center">${b.greens}/${b.reds}</td>
+                      <td class="py-2 px-3 text-center text-emerald-400">${b.winrate.toFixed(1)}%</td>
+                      <td class="py-2 px-3 text-center ${b.deviationWR >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${b.deviationWR >= 0 ? '+' : ''}${b.deviationWR.toFixed(1)}pp</td>
+                      <td class="py-2 px-3 text-center text-sky-400">${b.wilsonLow.toFixed(1)}–${b.wilsonHigh.toFixed(1)}%</td>
+                      <td class="py-2 px-3 text-right font-bold ${b.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatCurrencyBR(b.profit)}</td>
+                      <td class="py-2 px-3 text-right">${b.roi.toFixed(2)}%</td>
+                      <td class="py-2 px-3 text-center">${formatOddBR(b.avgOdd)}</td>
+                      <td class="py-2 px-3 text-center text-amber-400">${b.maxRedStreak}</td>
+                      <td class="py-2 px-3 text-right text-rose-400">-${formatCurrencyBR(b.maxDD)}</td>
+                      <td class="py-2 px-3 text-right ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${formatCurrencyBR(diff)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        renderValidationBlockChart(st.blocks);
+      } else if (activeValidationTab === 'stability') {
+        content.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400 uppercase font-bold">Winrate Geral</div>
+              <div class="text-2xl font-extrabold font-mono text-emerald-400 mt-1">${st.winrate.toFixed(2)}%</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400 uppercase font-bold">Intervalo Wilson 95%</div>
+              <div class="text-2xl font-extrabold font-mono text-sky-400 mt-1">${st.wilson.low.toFixed(2)}% – ${st.wilson.high.toFixed(2)}%</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400 uppercase font-bold">Pior Bloco (WR)</div>
+              <div class="text-2xl font-extrabold font-mono text-amber-400 mt-1">${st.worstBlock ? st.worstBlock.winrate.toFixed(2) + '%' : '0,00%'}</div>
+            </div>
+          </div>
+        `;
+      } else if (activeValidationTab === 'profitability') {
+        content.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 font-mono">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Exposição Total</div>
+              <div class="text-xl font-bold mt-1">${formatCurrencyBR(st.exposure)}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Lucro Líquido</div>
+              <div class="text-xl font-bold mt-1 ${st.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatCurrencyBR(st.profit)}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">ROI Exposição</div>
+              <div class="text-xl font-bold mt-1 ${st.roi >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${st.roi.toFixed(2)}%</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Odd Média</div>
+              <div class="text-xl font-bold mt-1 text-sky-400">${formatOddBR(st.avgOdd)}</div>
+            </div>
+          </div>
+        `;
+      } else if (activeValidationTab === 'drawdown') {
+        content.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-mono">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Maior Drawdown</div>
+              <div class="text-lg font-extrabold text-rose-400 mt-1">-${formatCurrencyBR(st.maxDD)}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Drawdown Atual</div>
+              <div class="text-lg font-extrabold text-amber-400 mt-1">-${formatCurrencyBR(st.currentDD)}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Máx. Reds Seguidos</div>
+              <div class="text-lg font-extrabold text-rose-400 mt-1">${st.maxRedStreak}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Recuperação</div>
+              <div class="text-lg font-extrabold text-emerald-400 mt-1">${st.recovery.toFixed(1)}%</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="text-xs text-slate-400">Pior Bloco</div>
+              <div class="text-lg font-extrabold text-rose-400 mt-1">${st.worstBlock ? '#' + st.worstBlock.index + ' (' + formatCurrencyBR(st.worstBlock.profit) + ')' : '-'}</div>
+            </div>
+          </div>
+          <div class="mt-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono">
+            Variância entre blocos: <strong>${st.variance.toFixed(2)}</strong> • Desvio Padrão: <strong>${formatCurrencyBR(st.stdDev)}</strong>
+          </div>
+        `;
+      } else if (activeValidationTab === 'survival') {
+        const impliedWR = st.avgOdd > 0 ? (100 / st.avgOdd) : 0;
+        const edge = st.winrate - impliedWR;
+        content.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
+            <div class="font-bold text-emerald-400">Teste de Sobrevivência Estatística (Wilson 95% vs Breakeven)</div>
+            <p class="text-xs text-slate-400 font-mono">
+              WR Observado: ${st.winrate.toFixed(2)}% | Breakeven Implícito: ${impliedWR.toFixed(2)}% | Edge: ${edge >= 0 ? '+' : ''}${edge.toFixed(2)} pp | Limite Inferior Wilson: ${st.wilson.low.toFixed(2)}%
+            </p>
+            <p class="text-xs text-slate-300">
+              ${st.wilson.low > impliedWR
+                ? '✅ O limite inferior de confiança de 95% já supera o breakeven implícito — forte evidência de edge sustentável.'
+                : '⚠️ Ainda há sobreposição com o breakeven no intervalo de 95% — continue acumulando blocos para reduzir a variância.'}
+            </p>
+          </div>
+        `;
+      } else if (activeValidationTab === 'reports') {
+        content.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="text-sm font-bold">Exportar Relatório de Blocos &amp; Validação (CSV)</div>
+              <div class="text-xs text-slate-400">Inclui Winrate, Desvio WR, Wilson 95%, ROI, Drawdown e comparação por bloco.</div>
+            </div>
+            <button type="button" onclick="exportValidationBlocksCSV()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+              ⬇ Baixar Relatório de Blocos
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderValidationBlockChart(blocks) {
+      const canvas = document.getElementById('valBlockChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (valBlockChartInstance) valBlockChartInstance.destroy();
+
+      valBlockChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: blocks.map(b => `Bloco #${b.index}`),
+          datasets: [
+            {
+              label: 'Lucro do Bloco (R$)',
+              data: blocks.map(b => Number(b.profit.toFixed(2))),
+              backgroundColor: blocks.map(b => b.profit >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(239, 68, 68, 0.75)'),
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: { callbacks: { label: (c) => formatCurrencyBR(c.parsed.y) } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    function exportValidationBlocksCSV() {
+      const stake = Math.max(1, parseNumberBR(document.getElementById('stakeInput').value) || 1000);
+      const rule = document.getElementById('ruleSelect').value;
+      const ops = getCombinedOperations(stake, rule);
+      const st = computeValidationStats(ops, getValidationBlockSize());
+
+      const lines = ['Bloco;Operacoes;Greens;Reds;Winrate_%;Desvio_WR_pp;Wilson_Low_%;Wilson_High_%;Lucro_RS;ROI_%;Odd_Media;Max_Reds;Drawdown_RS'];
+      st.blocks.forEach(b => {
+        lines.push([
+          b.index, b.total, b.greens, b.reds,
+          b.winrate.toFixed(2).replace('.', ','),
+          b.deviationWR.toFixed(2).replace('.', ','),
+          b.wilsonLow.toFixed(2).replace('.', ','),
+          b.wilsonHigh.toFixed(2).replace('.', ','),
+          b.profit.toFixed(2).replace('.', ','),
+          b.roi.toFixed(2).replace('.', ','),
+          b.avgOdd.toFixed(2).replace('.', ','),
+          b.maxRedStreak,
+          b.maxDD.toFixed(2).replace('.', ',')
+        ].join(';'));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `validacao_matematica_blocos_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Relatório de blocos exportado!', 'success');
     }
 
     // =========================================================================
     // INICIALIZAÇÃO
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      loadExtraOperations();
       renderOddTableSkeletons();
       lucide.createIcons();
       fetchFromSupabase(true);
