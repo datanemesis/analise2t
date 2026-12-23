@@ -510,9 +510,9 @@
                 </button>
               </th>
               <th class="py-3 px-3 text-right text-orange-400">
-                <button onclick="toggleMonthlyMethod('2x1')" id="monthToggleBtn2x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 2x1">
+                <button onclick="toggleMonthlyMethod('2x1')" id="monthToggleBtn2x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 opacity-40 line-through cursor-pointer" title="Ocultar/Mostrar 2x1">
                   <span>Lucro 2x1</span>
-                  <i id="monthEyeIcon2x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <i id="monthEyeIcon2x1" data-lucide="eye-off" class="w-3.5 h-3.5"></i>
                 </button>
               </th>
               <th class="py-3 px-3 text-right text-teal-400">
@@ -729,6 +729,174 @@
       <div id="valTabContent" class="p-4 sm:p-5 space-y-5"></div>
     </section>
 
+    <!-- Novo Card: Simulador de Alavancagem -->
+    <section id="leverageSection" class="bg-white dark:bg-slate-900/90 border border-sky-500/30 dark:border-sky-500/25 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/70 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight flex flex-wrap items-center gap-2">
+              <span>Simulador de Alavancagem</span>
+              <span class="text-xs font-normal text-slate-400">(Atualização Instantânea)</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Escolha o placar HT desejado e simule o crescimento de stake por lucro acumulado em unidades
+            </p>
+          </div>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Automático</span>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-5">
+        <!-- Linha 1: Placar + Parâmetros Principais -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levScoreSelect" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Placar / Método</label>
+            <select id="levScoreSelect" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="ALL">Todos os Placares</option>
+              <option value="0x0">0x0 (HT)</option>
+              <option value="0x1">0x1 (HT)</option>
+              <option value="1x1">1x1 (HT)</option>
+              <option value="2x0">2x0 (HT)</option>
+              <option value="2x1">2x1 (HT)</option>
+              <option value="2x2">2x2 (HT)</option>
+              <option value="3x0">3x0 (HT)</option>
+            </select>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levInitialStake" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Stake Inicial (R$)</label>
+            <input id="levInitialStake" type="number" min="1" step="50" value="1000" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levCommission" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Taxa Exchange (%)</label>
+            <input id="levCommission" type="number" min="0" max="50" step="0.5" value="0" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levUnitsToUp" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Lucro p/ Aumentar (Unid.)</label>
+            <input id="levUnitsToUp" type="number" min="0.5" step="0.5" value="3" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Aumento de Stake</label>
+            <div class="flex gap-1.5">
+              <select id="levStepType" onchange="runLeverageSimulation()" class="w-24 px-1.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                <option value="value">+ Valor (R$)</option>
+                <option value="pct">+ %</option>
+              </select>
+              <input id="levStepValue" type="number" min="1" step="10" value="500" oninput="runLeverageSimulation()" class="w-full px-2 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levOnRed" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Em caso de Red</label>
+            <select id="levOnRed" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="step_down">Recuar nível de stake</option>
+              <option value="keep">Manter stake atual</option>
+              <option value="reset">Resetar para inicial</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Linha 2: Banca, Liga e Período -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levInitialBank" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Banca Inicial (R$)</label>
+            <input id="levInitialBank" type="number" min="0" step="500" value="0" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levLeagueSelect" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Liga</label>
+            <select id="levLeagueSelect" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="ALL">Todas</option>
+            </select>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levStartDate" class="block text-[11px] font-semibold text-slate-400 mb-1.5">De</label>
+            <input id="levStartDate" type="date" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levEndDate" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Até</label>
+            <input id="levEndDate" type="date" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+        </div>
+
+        <!-- Linha 3: Parada por Meta -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levStopMode" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Parar alavancagem ao atingir</label>
+            <select id="levStopMode" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="never">Nunca (alavancar sempre)</option>
+              <option value="goal_pct">Meta de lucro (%)</option>
+            </select>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levGoalPct" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Meta (%)</label>
+            <input id="levGoalPct" type="number" min="1" step="5" value="100" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label for="levAfterStop" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Depois de parar</label>
+            <select id="levAfterStop" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="reset">Voltar à stake inicial</option>
+              <option value="keep">Manter stake atual</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="levGamesInfo" class="text-xs text-slate-400 font-mono">
+          0 jogos incluídos na simulação.
+        </div>
+
+        <!-- KPIs do Simulador -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Lucro Alavancado</div>
+            <div id="levKpiProfit" class="text-lg font-extrabold font-mono mt-1 text-sky-400">R$ 0,00</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-500/30">
+            <div class="text-[10px] uppercase text-emerald-400 font-bold">Saldo Stake Fixa</div>
+            <div id="levKpiFixedBank" class="text-lg font-extrabold font-mono mt-1 text-emerald-400">R$ 0,00</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Banca Final (Alav.)</div>
+            <div id="levKpiFinalBank" class="text-lg font-extrabold font-mono mt-1 text-sky-400">R$ 0,00</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Stake Final</div>
+            <div id="levKpiFinalStake" class="text-lg font-extrabold font-mono mt-1 text-slate-200">R$ 0,00</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Maior Stake</div>
+            <div id="levKpiMaxStake" class="text-lg font-extrabold font-mono mt-1 text-amber-400">R$ 0,00</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Drawdown Máx.</div>
+            <div id="levKpiMaxDD" class="text-lg font-extrabold font-mono mt-1 text-rose-400">R$ 0,00</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Metas Atingidas</div>
+            <div id="levKpiGoals" class="text-lg font-extrabold font-mono mt-1 text-indigo-400">0</div>
+          </div>
+        </div>
+
+        <!-- Gráfico da Simulação -->
+        <div class="relative h-72 w-full">
+          <canvas id="leverageChart"></canvas>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- Modal: Jogos por Odd -->
@@ -807,7 +975,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_-Honu7CbxSmv_G7IZ_ff3A_NxH5xQL6';
 
     const SCORE_CONFIG = {
-      '0x0': { label: 'Jogos 0x0', color: 'sky',    hex: '#0ea5e9', defaultMin: 1.15, defaultMax: 1.24 },
+      '0x0': { label: 'Jogos 0x0', color: 'sky',    hex: '#0ea5e9', defaultMin: 1.15, defaultMax: 1.26 },
       '0x1': { label: 'Jogos 0x1', color: 'indigo', hex: '#6366f1', defaultMin: 1.15, defaultMax: 1.40 },
       '1x1': { label: 'Jogos 1x1', color: 'purple', hex: '#a855f7', defaultMin: 1.01, defaultMax: 1.22 },
       '2x0': { label: 'Jogos 2x0', color: 'amber',  hex: '#f59e0b', defaultMin: 1.15, defaultMax: 1.40 },
@@ -822,7 +990,7 @@
     let allParsedMatches = [];
     let summaries = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x1': [], '2x2': [], '3x0': [] };
     let currentMonthlyBuckets = new Map();
-    let hiddenMonthlyMethods = new Set();
+    let hiddenMonthlyMethods = new Set(['2x1']);
     let chartMode = 'bar';
     let evolutionMode = 'cumulative';
     let comparisonChartInstance = null;
@@ -1318,29 +1486,27 @@
       renderValidationModule();
       updateComparisonChart();
       updateDailyEvolutionChart(inRangeMatches, stake, rule);
+      populateLeverageLeagues();
+      runLeverageSimulation();
     }
 
     // =========================================================================
-    // TABELA MENSAL, DETALHAMENTO DIÁRIO, GRÁFICOS, MODAIS E EXPORTAÇÃO
+    // TABELA MENSAL COM BOTÃO DE OLHO
     // =========================================================================
-    let currentDetailMatches = [];
-
     function toggleMonthlyMethod(type) {
       if (hiddenMonthlyMethods.has(type)) hiddenMonthlyMethods.delete(type);
       else hiddenMonthlyMethods.add(type);
 
       const icon = document.getElementById(`monthEyeIcon${type}`);
       const btn = document.getElementById(`monthToggleBtn${type}`);
-      if (icon && btn) {
-        if (hiddenMonthlyMethods.has(type)) {
-          icon.setAttribute('data-lucide', 'eye-off');
-          btn.classList.add('opacity-40', 'line-through');
-        } else {
-          icon.setAttribute('data-lucide', 'eye');
-          btn.classList.remove('opacity-40', 'line-through');
-        }
-        lucide.createIcons();
+      if (hiddenMonthlyMethods.has(type)) {
+        if (icon) icon.setAttribute('data-lucide', 'eye-off');
+        if (btn) btn.classList.add('opacity-40', 'line-through');
+      } else {
+        if (icon) icon.setAttribute('data-lucide', 'eye');
+        if (btn) btn.classList.remove('opacity-40', 'line-through');
       }
+      lucide.createIcons();
       recalculateAll();
     }
 
@@ -1447,6 +1613,11 @@
       applyProfitColor(fTot, grandTotal);
     }
 
+    // =========================================================================
+    // CARD DETALHADO POR DIA E POR MÉTODO
+    // =========================================================================
+    let currentDetailMatches = [];
+
     function updateDetailedDaySelectors(inRangeMatches) {
       const daySelect = document.getElementById('detailDaySelect');
       if (!daySelect) return;
@@ -1459,11 +1630,14 @@
       daySelect.innerHTML = '<option value="ALL">Todos os Dias</option>' +
         dates.map(d => {
           const info = parseDateSortKeyAndLabel(d);
-          return `<option value="${escapeHtml(d)}">${escapeHtml(info.label)}</option>`;
+          return `<option value="${escapeHtml(d)}">${escapeHtml(info.label)} (${escapeHtml(d)})</option>`;
         }).join('');
 
-      if (dates.includes(prevDay)) daySelect.value = prevDay;
-      else if (dates.length > 0) daySelect.value = dates[0];
+      if (dates.includes(prevDay)) {
+        daySelect.value = prevDay;
+      } else if (dates.length > 0) {
+        daySelect.value = dates[0];
+      }
 
       currentDetailMatches = inRangeMatches;
     }
@@ -1490,9 +1664,11 @@
         return;
       }
 
-      let totalProfit = 0, totalG = 0, totalR = 0;
-      const byMethod = new Map();
+      let totalProfit = 0;
+      let totalG = 0;
+      let totalR = 0;
 
+      const byMethod = new Map();
       filtered.forEach(m => {
         const green = isMatchGreen(m, rule);
         const delta = green ? stake * (m.oddFt - 1) : -stake;
@@ -1508,19 +1684,21 @@
         grp.profit += delta;
       });
 
-      const wr = ((totalG / filtered.length) * 100).toFixed(1).replace('.', ',');
+      const wr = filtered.length > 0 ? ((totalG / filtered.length) * 100).toFixed(1).replace('.', ',') : '0,0';
       const totSign = totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400';
       badge.className = `px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 ${totSign}`;
       badge.textContent = `${filtered.length} jogos (${totalG}G/${totalR}R • ${wr}%) • ${formatCurrencyBR(totalProfit)}`;
 
       const orderedTypes = SCORE_TYPES.filter(t => byMethod.has(t));
+
       container.innerHTML = orderedTypes.map(type => {
         const grp = byMethod.get(type);
         const cfg = SCORE_CONFIG[type];
         const grpProfitCls = grp.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
         const rowsHtml = grp.games.map(m => `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-            <td class="py-2 px-3 text-xs font-mono whitespace-nowrap">${escapeHtml(parseDateSortKeyAndLabel(m.date).label)} <span class="text-slate-400">${escapeHtml(m.time)}</span></td>
+            <td class="py-2 px-3 text-xs font-mono whitespace-nowrap">${escapeHtml(m.date)} <span class="text-slate-400">${escapeHtml(m.time)}</span></td>
             <td class="py-2 px-3 text-xs text-slate-400">${escapeHtml(m.league)}</td>
             <td class="py-2 px-3 text-xs sm:text-sm font-medium">${escapeHtml(m.home)} <span class="text-slate-500">x</span> ${escapeHtml(m.away)}</td>
             <td class="py-2 px-3 text-center text-xs font-mono">${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</td>
@@ -1569,6 +1747,9 @@
       }).join('');
     }
 
+    // =========================================================================
+    // GRÁFICO COMPARATIVO POR ODD (CHART.JS)
+    // =========================================================================
     function setChartMode(mode) {
       chartMode = mode;
       document.getElementById('chartBarBtn').className = mode === 'bar'
@@ -1613,10 +1794,213 @@
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` } }
+            tooltip: {
+              callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` }
+            }
           },
           scales: {
             x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // SIMULADOR DE ALAVANCAGEM POR PLACAR HT
+    // =========================================================================
+    let leverageChartInstance = null;
+
+    function populateLeverageLeagues() {
+      const sel = document.getElementById('levLeagueSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      const leagues = [...new Set(allParsedMatches.map(m => m.league))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      sel.innerHTML = '<option value="ALL">Todas</option>' +
+        leagues.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+      if (leagues.includes(prev)) sel.value = prev;
+    }
+
+    function runLeverageSimulation() {
+      const infoEl = document.getElementById('levGamesInfo');
+      const canvas = document.getElementById('leverageChart');
+      if (!infoEl || !canvas) return;
+
+      const scoreFilter = document.getElementById('levScoreSelect').value;
+      const initialStake = Math.max(1, parseNumberBR(document.getElementById('levInitialStake').value) || 1000);
+      const commPct = Math.max(0, parseNumberBR(document.getElementById('levCommission').value) || 0);
+      const unitsToUp = Math.max(0.1, parseNumberBR(document.getElementById('levUnitsToUp').value) || 3);
+      const stepType = document.getElementById('levStepType').value;
+      const stepValue = Math.max(0, parseNumberBR(document.getElementById('levStepValue').value) || 500);
+      const onRed = document.getElementById('levOnRed').value;
+      const initialBank = Math.max(0, parseNumberBR(document.getElementById('levInitialBank').value) || 0);
+      const leagueFilter = document.getElementById('levLeagueSelect').value;
+      const startDate = document.getElementById('levStartDate').value;
+      const endDate = document.getElementById('levEndDate').value;
+      const stopMode = document.getElementById('levStopMode').value;
+      const goalPct = Math.max(1, parseNumberBR(document.getElementById('levGoalPct').value) || 100);
+      const afterStop = document.getElementById('levAfterStop').value;
+      const rule = document.getElementById('ruleSelect').value;
+
+      const ranges = {};
+      SCORE_TYPES.forEach(t => { ranges[t] = getOddRangeForType(t); });
+
+      const games = allParsedMatches
+        .filter(m => {
+          if (scoreFilter !== 'ALL' && m.htType !== scoreFilter) return false;
+          if (leagueFilter !== 'ALL' && m.league !== leagueFilter) return false;
+          const r = ranges[m.htType];
+          if (r && (m.oddFt < r.min - 0.0001 || m.oddFt > r.max + 0.0001)) return false;
+          const dKey = parseDateSortKeyAndLabel(m.date).key;
+          if (startDate && dKey < startDate) return false;
+          if (endDate && dKey > endDate) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const da = parseDateSortKeyAndLabel(a.date).key + ' ' + (a.time || '');
+          const db = parseDateSortKeyAndLabel(b.date).key + ' ' + (b.time || '');
+          return da.localeCompare(db);
+        });
+
+      const scoreLabel = scoreFilter === 'ALL' ? 'todos os placares' : `placar ${scoreFilter}`;
+      infoEl.textContent = `${games.length} jogos finalizados (${scoreLabel}) incluídos na simulação.`;
+
+      let currentStake = initialStake;
+      let bank = initialBank;
+      let fixedBank = initialBank;
+      let totalProfit = 0;
+      let fixedProfit = 0;
+      let peakBank = initialBank;
+      let maxDD = 0;
+      let maxStake = initialStake;
+      let cycleProfit = 0;
+      let goalHits = 0;
+      let stakeHistory = [initialStake];
+      const labels = ['Início'];
+      const bankSeries = [initialBank];
+      const fixedBankSeries = [initialBank];
+
+      const goalBase = initialBank > 0 ? initialBank : initialStake * 10;
+      const goalTarget = goalBase * (goalPct / 100);
+
+      games.forEach((m, idx) => {
+        const win = isMatchGreen(m, rule);
+
+        // Cálculo Stake Fixa (comparativo)
+        const fixedGross = win ? initialStake * (m.oddFt - 1) : -initialStake;
+        const fixedComm = fixedGross > 0 ? fixedGross * (commPct / 100) : 0;
+        const fixedPnl = fixedGross - fixedComm;
+        fixedBank += fixedPnl;
+        fixedProfit += fixedPnl;
+
+        // Cálculo Alavancado
+        const gross = win ? currentStake * (m.oddFt - 1) : -currentStake;
+        const comm = gross > 0 ? gross * (commPct / 100) : 0;
+        const pnl = gross - comm;
+
+        bank += pnl;
+        totalProfit += pnl;
+        cycleProfit += pnl;
+
+        if (bank > peakBank) peakBank = bank;
+        const dd = peakBank - bank;
+        if (dd > maxDD) maxDD = dd;
+
+        if (win) {
+          const threshold = currentStake * unitsToUp;
+          if (cycleProfit >= threshold) {
+            const nextStake = stepType === 'pct'
+              ? currentStake * (1 + stepValue / 100)
+              : currentStake + stepValue;
+            stakeHistory.push(nextStake);
+            currentStake = nextStake;
+            cycleProfit = 0;
+          }
+        } else {
+          if (onRed === 'reset') {
+            currentStake = initialStake;
+            stakeHistory = [initialStake];
+            cycleProfit = 0;
+          } else if (onRed === 'step_down') {
+            if (stakeHistory.length > 1) {
+              stakeHistory.pop();
+              currentStake = stakeHistory[stakeHistory.length - 1];
+            } else {
+              currentStake = initialStake;
+            }
+            cycleProfit = 0;
+          }
+        }
+
+        if (stopMode === 'goal_pct' && totalProfit >= goalTarget * (goalHits + 1)) {
+          goalHits++;
+          if (afterStop === 'reset') {
+            currentStake = initialStake;
+            stakeHistory = [initialStake];
+            cycleProfit = 0;
+          }
+        }
+
+        if (currentStake > maxStake) maxStake = currentStake;
+        labels.push(`${parseDateSortKeyAndLabel(m.date).label} #${idx + 1}`);
+        bankSeries.push(Number(bank.toFixed(2)));
+        fixedBankSeries.push(Number(fixedBank.toFixed(2)));
+      });
+
+      const pEl = document.getElementById('levKpiProfit');
+      pEl.textContent = formatCurrencyBR(totalProfit);
+      applyProfitColor(pEl, totalProfit);
+
+      const fEl = document.getElementById('levKpiFixedBank');
+      fEl.textContent = formatCurrencyBR(fixedBank);
+      applyProfitColor(fEl, fixedProfit);
+
+      document.getElementById('levKpiFinalBank').textContent = formatCurrencyBR(bank);
+      document.getElementById('levKpiFinalStake').textContent = formatCurrencyBR(currentStake);
+      document.getElementById('levKpiMaxStake').textContent = formatCurrencyBR(maxStake);
+      document.getElementById('levKpiMaxDD').textContent = maxDD > 0.001 ? `-${formatCurrencyBR(maxDD)}` : 'R$ 0,00';
+      document.getElementById('levKpiGoals').textContent = String(goalHits);
+
+      const ctx = canvas.getContext('2d');
+      if (leverageChartInstance) leverageChartInstance.destroy();
+      leverageChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `Projeto Alavancado (${scoreLabel})`,
+              data: bankSeries,
+              borderColor: '#0ea5e9',
+              backgroundColor: 'rgba(14, 165, 233, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.2,
+              pointRadius: games.length > 80 ? 0 : 2.5
+            },
+            {
+              label: `Stake Fixa (${scoreLabel})`,
+              data: fixedBankSeries,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.08)',
+              borderWidth: 2.2,
+              borderDash: [5, 4],
+              fill: false,
+              tension: 0.2,
+              pointRadius: games.length > 80 ? 0 : 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 }, grid: { display: false } },
             y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
           }
         }
@@ -1874,6 +2258,7 @@
 
       // 1. Operações já carregadas do Supabase (DATA NEMESIS)
       allParsedMatches.forEach((m, idx) => {
+        if (hiddenMonthlyMethods.has(m.htType)) return;
         const green = isMatchGreen(m, rule);
         const gross = green ? stake * (m.oddFt - 1) : -stake;
         const info = parseDateSortKeyAndLabel(m.date);
@@ -1900,6 +2285,7 @@
 
       // 2. Operações manuais / importadas (sem duplicar)
       extraOperations.forEach(op => {
+        if (hiddenMonthlyMethods.has(op.method)) return;
         const dedup = buildOperationId(op);
         if (!seen.has(dedup)) {
           seen.add(dedup);
@@ -2399,6 +2785,10 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadExtraOperations();
       renderOddTableSkeletons();
+      const eye2x1 = document.getElementById('monthEyeIcon2x1');
+      const btn2x1 = document.getElementById('monthToggleBtn2x1');
+      if (eye2x1) eye2x1.setAttribute('data-lucide', 'eye-off');
+      if (btn2x1) btn2x1.classList.add('opacity-40', 'line-through');
       lucide.createIcons();
       fetchFromSupabase(true);
     });
