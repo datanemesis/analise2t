@@ -837,12 +837,13 @@
             <select id="levStopMode" onchange="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
               <option value="never">Nunca (alavancar sempre)</option>
               <option value="goal_pct">Meta de lucro (%)</option>
+              <option value="goal_value">Meta de lucro (R$)</option>
             </select>
           </div>
 
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-            <label for="levGoalPct" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Meta (%)</label>
-            <input id="levGoalPct" type="number" min="1" step="5" value="100" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            <label id="levGoalLabel" for="levGoalPct" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Meta (% ou R$)</label>
+            <input id="levGoalPct" type="number" min="1" step="50" value="5000" oninput="runLeverageSimulation()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
           </div>
 
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
@@ -980,7 +981,7 @@
       '1x1': { label: 'Jogos 1x1', color: 'purple', hex: '#a855f7', defaultMin: 1.01, defaultMax: 1.22 },
       '2x0': { label: 'Jogos 2x0', color: 'amber',  hex: '#f59e0b', defaultMin: 1.15, defaultMax: 1.40 },
       '2x1': { label: 'Jogos 2x1', color: 'orange', hex: '#f97316', defaultMin: 1.15, defaultMax: 1.30 },
-      '2x2': { label: 'Jogos 2x2', color: 'teal',   hex: '#14b8a6', defaultMin: 1.01, defaultMax: 1.19 },
+      '2x2': { label: 'Jogos 2x2', color: 'teal',   hex: '#14b8a6', defaultMin: 1.01, defaultMax: 1.25 },
       '3x0': { label: 'Jogos 3x0', color: 'rose',   hex: '#f43f5e', defaultMin: 1.01, defaultMax: 1.19 }
     };
     const SCORE_TYPES = ['0x0', '0x1', '1x1', '2x0', '2x1', '2x2', '3x0'];
@@ -1881,7 +1882,19 @@
       const fixedBankSeries = [initialBank];
 
       const goalBase = initialBank > 0 ? initialBank : initialStake * 10;
-      const goalTarget = goalBase * (goalPct / 100);
+      const goalTarget = stopMode === 'goal_value'
+        ? goalPct
+        : goalBase * (goalPct / 100);
+      const goalLineLevel = initialBank + goalTarget;
+
+      const goalLabelEl = document.getElementById('levGoalLabel');
+      if (goalLabelEl) {
+        goalLabelEl.textContent = stopMode === 'goal_value'
+          ? 'Meta de Lucro (R$)'
+          : stopMode === 'goal_pct'
+            ? 'Meta de Lucro (%)'
+            : 'Meta (% ou R$)';
+      }
 
       games.forEach((m, idx) => {
         const win = isMatchGreen(m, rule);
@@ -1932,7 +1945,7 @@
           }
         }
 
-        if (stopMode === 'goal_pct' && totalProfit >= goalTarget * (goalHits + 1)) {
+        if (stopMode !== 'never' && totalProfit >= goalTarget * (goalHits + 1)) {
           goalHits++;
           if (afterStop === 'reset') {
             currentStake = initialStake;
@@ -2048,11 +2061,19 @@
         let dayAll = 0;
         SCORE_TYPES.forEach(t => {
           dayAll += d[`p${t}`];
-          if (evolutionMode === 'cumulative') { acc[t] += d[`p${t}`]; series[t].push(acc[t]); }
-          else series[t].push(d[`p${t}`]);
+          if (evolutionMode === 'cumulative') {
+            acc[t] += d[`p${t}`];
+            series[t].push(acc[t]);
+          } else {
+            series[t].push(d[`p${t}`]);
+          }
         });
-        if (evolutionMode === 'cumulative') { acc.all += dayAll; series.all.push(acc.all); }
-        else series.all.push(dayAll);
+        if (evolutionMode === 'cumulative') {
+          acc.all += dayAll;
+          series.all.push(acc.all);
+        } else {
+          series.all.push(dayAll);
+        }
       });
 
       const datasets = SCORE_TYPES.map(t => ({
@@ -2061,7 +2082,7 @@
         borderColor: SCORE_CONFIG[t].hex,
         backgroundColor: SCORE_CONFIG[t].hex + '40',
         borderWidth: 2,
-        pointRadius: 3,
+        pointRadius: 3.5,
         tension: 0.25
       }));
       datasets.push({
@@ -2085,7 +2106,48 @@
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` } }
+            tooltip: {
+              callbacks: {
+                afterTitle: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined || !currentEvolutionDays[idx]) return '';
+                  const d = currentEvolutionDays[idx];
+                  const chart = items[0].chart;
+                  const visibleSet = new Set();
+                  chart.data.datasets.forEach((ds, i) => {
+                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
+                  });
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
+                  return activeTypes.map(t => `${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R`).join(' | ');
+                },
+                label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}`,
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined || !currentEvolutionDays[idx]) return [];
+                  const d = currentEvolutionDays[idx];
+                  const chart = items[0].chart;
+                  const visibleSet = new Set();
+                  chart.data.datasets.forEach((ds, i) => {
+                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
+                  });
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
+                  const filteredMatches = d.matches.filter(m => activeTypes.includes(m.htType));
+                  const lines = [''];
+                  activeTypes.forEach(t => {
+                    const mType = filteredMatches.filter(m => m.htType === t);
+                    if (mType.length === 0) return;
+                    lines.push(`▸ ${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R | Subtotal: ${formatCurrencyBR(d[`p${t}`])}`);
+                    mType.forEach(m => {
+                      const icon = m.green ? '✅' : '❌';
+                      lines.push(`  ${icon} ${m.home} x ${m.away} (${m.ftHome}x${m.ftAway} @${formatOddBR(m.oddFt)}): ${formatCurrencyBR(m.delta)}`);
+                    });
+                  });
+                  return lines;
+                }
+              }
+            }
           },
           scales: {
             x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
